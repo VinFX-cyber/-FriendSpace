@@ -99,7 +99,40 @@ async function ensureProfile(user){
   await saveProfile(user,username);
  }
 }
+async function loadProfile(){
+ const {data,error}=await db.from('profiles')
+  .select('username,full_name,bio')
+  .eq('id',currentUser.id)
+  .maybeSingle();
 
+ if(error){
+  console.log(error.message);
+  return;
+ }
+
+ if(data){
+  document.getElementById('fullName').value=data.full_name || '';
+  document.getElementById('bio').value=data.bio || '';
+ }
+}
+
+async function updateProfile(){
+ if(!currentUser)return;
+
+ const fullName=document.getElementById('fullName').value.trim();
+ const bio=document.getElementById('bio').value.trim();
+
+ const {error}=await db.from('profiles')
+  .update({full_name:fullName,bio:bio})
+  .eq('id',currentUser.id);
+
+ if(error){
+  alert(error.message);
+  return;
+ }
+
+ alert('Profile updated successfully! ❤️');
+}
 async function loadAvatar(){
  const {data,error}=await db
   .from('profiles')
@@ -125,6 +158,7 @@ async function loadAvatar(){
  document.getElementById('welcome').textContent="Welcome to FriendSpace!";
  loadAvatar();
  loadPosts();
+ loadProfile();
 }
 function message(text){
  document.getElementById('message').textContent=text;
