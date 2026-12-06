@@ -35,10 +35,17 @@ small{color:#777}
 <div class="card">
 <h2 id="welcome"></h2>
 <button class="secondary" onclick="logout()">Log Out</button>
- <h3>My Profile Photo</h3><input type="text" id="fullName" placeholder="Your full name"><h3>Find Friends</h3>
+<h3>My Profile Photo</h3><input type="text" id="fullName" placeholder="Your full name"><h3>Find Friends</h3>
 <input type="text" id="searchUser" placeholder="Search username">
 <button onclick="searchUsers()">Search</button>
 <div id="searchResults"></div>
+<div class="card" id="messagesCard" style="display:none">
+<h3 id="conversationTitle">Private Messages</h3>
+<div id="messageList">Select a friend to start chatting.</div>
+<textarea id="privateMessageText" placeholder="Write a private message..." rows="3"></textarea>
+<button onclick="sendPrivateMessage()">Send Message</button>
+<button onclick="closeConversation()">Close Chat</button>
+</div>
 <textarea id="bio" placeholder="Write your bio"></textarea>
 <button onclick="updateProfile()">Save Profile</button>
 <input type="file" id="avatarFile" accept="image/*">
@@ -60,7 +67,7 @@ const SUPABASE_KEY = "sb_publishable_Ftk2HJc55yRtsGRSQkGA5A_A2JQeHnb";
 
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let currentUser = null;
-
+let activeConversationUser = null;
 async function signup(){
  const email=document.getElementById('email').value.trim();
  const password=document.getElementById('password').value;
@@ -257,8 +264,8 @@ async function addComment(postId,text){
   .select('id,username,full_name')
   .ilike('username','%'+term+'%')
   .neq('id',currentUser.id);
-
- if(error){
+  
+ if(error){j
   results.textContent=error.message;
   return;
  }
@@ -289,24 +296,83 @@ button.onclick=()=>followUser(user.id);
   results.appendChild(div);
  }
 }
+function openConversation(userId,displayName){
+ activeConversationUser=userId;
+ document.getElementById('messagesCard').style.display='block';
+ document.getElementById('conversationTitle').textContent='Chat with '+displayName;
+ loadPrivateMessages();
+}
+ async function loadPrivateMessages(){
+ if(!currentUser||!activeConversationUser)return;
+ const list=document.getElementById('messageList');
+ list.textContent='Loading messages...';
+ const {data,error}=await db.from('messages').select('*').or('and(sender_id.eq.'+currentUser.id+',receiver_id.eq.'+activeConversationUser+'),and(sender_id.eq.'+activeConversationUser+',receiver_id.eq.'+currentUser.id+')').order('created_at',{ascending:true});
+ if(error){list.textContent=error.message;return;}
+ list.innerHTML='';
+ for(const msg of (data||[])){
+  const item=document.createElement('div');
+  item.className='message-item';
+  item.textContent=(msg.sender_id===currentUser.id?'You: ':'Friend: ')+msg.content;
+  list.appendChild(item);
+ }
+ if(!data||!data.length)list.textContent='No messages yet. Say hello!';
+}
+ async function sendPrivateMessage(){
+ const box=document.getElementById('privateMessageText');
+ const content=box.value.trim();
+ if(!content||!activeConversationUser)return;
+ const {error}=await db.from('messages').insert({sender_id:currentUser.id,receiver_id:activeConversationUser,content:content});
+ if(error){alert(error.message);return;}
+ box.value='';
+ await loadPrivateMessages();
+}
+ function closeConversation(){
+ activeConversationUser=null;
+ document.getElementById('messagesCard').style.display='none';
+}
 
 async function followUser(userId){
- const {error}=await db.from('follows').insert({
-  follower_id:currentUser.id,
-  following_id:userId
- });
+ const {data:existing,error:checkError}=await db
+  .from('follows')
+  .select('id')
+  .eq('follower_id',currentUser.id)
+  .eq('following_id',userId)
+  .maybeSingle();
 
- if(error){
-  if(error.code==='23505'){
-   alert("You're already following this user.");
-  }else{
-   alert(error.message);
-  }
+ if(checkError){
+  alert(checkError.message);
   return;
  }
 
- alert("User followed successfully! ❤️");
+ if(existing){
+  const {error}=await db.from('follows')
+   .delete()
+   .eq('id',existing.id);
+
+  if(error){
+   alert(error.message);
+   return;
+  }
+
+  alert("Unfollowed successfully.");
+ }else{
+  const {error}=await db.from('follows')
+   .insert({
+    follower_id:currentUser.id,
+    following_id:userId
+   });
+
+  if(error){
+   alert(error.message);
+   return;
+  }
+
+  alert("Following successfully! ❤️");
+ }
+
+ searchUsers();
 }
+
 async function uploadAvatar(){
  const file=document.getElementById('avatarFile').files[0];
 
@@ -354,5 +420,6 @@ db.auth.onAuthStateChange(async(event,session)=>{
  }
 });
 </script>
+
 </body>
 </html>
