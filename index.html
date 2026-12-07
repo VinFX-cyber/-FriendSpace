@@ -265,7 +265,7 @@ async function addComment(postId,text){
   .ilike('username','%'+term+'%')
   .neq('id',currentUser.id);
   
- if(error){j
+ if(error){
   results.textContent=error.message;
   return;
  }
