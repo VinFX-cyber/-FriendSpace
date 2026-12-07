@@ -292,6 +292,10 @@ const {data:followCheck}=await db.from('follows')
 
 button.textContent=followCheck ? "Following" : "Follow";
 button.onclick=()=>followUser(user.id);
+  const messageButton=document.createElement('button');
+messageButton.textContent='Message';
+messageButton.onclick=()=>openConversation(user.id,user.full_name || user.username);
+div.append(name,button,messageButton);
   div.append(name,button);
   results.appendChild(div);
  }
