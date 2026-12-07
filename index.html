@@ -296,8 +296,8 @@ button.onclick=()=>followUser(user.id);
 messageButton.textContent='Message';
 messageButton.onclick=()=>openConversation(user.id,user.full_name || user.username);
 div.append(name,button,messageButton);
-  div.append(name,button,messageButton);
-  results.appendChild(div);
+ 
+ results.appendChild(div);
  }
 }
 function openConversation(userId,displayName){
