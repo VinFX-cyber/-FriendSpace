@@ -101,7 +101,7 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
 .post-author{display:flex;flex-direction:column;gap:3px;min-width:0}
 .post-author strong{font-size:15px}
 .post-author small{font-size:12px}
-.post-content{margin:12px 0 16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.post-content{margin:12px 0 16px;white-space:pre-wrap;overflow-wrap:anywhere}.post-media{display:block;width:100%;max-height:560px;object-fit:contain;border-radius:10px;margin:12px 0;background:#111}.profile-post-media{display:block;width:100%;max-height:420px;object-fit:contain;border-radius:10px;margin:10px 0;background:#111}
 .post-actions{display:flex;gap:8px;border-top:1px solid #e4e6eb;padding-top:10px;margin-top:10px}
 .post-actions button{background:transparent;color:#606770;flex:1;padding:9px 6px}
 .post-actions button:hover{background:#f0f2f5;color:var(--fs-blue)}
@@ -165,7 +165,7 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
 </aside>
 <section class="fb-center">
   <div class="welcome-row"><h2 id="welcome"></h2><button class="secondary" onclick="logout()">Log Out</button></div>
-  <div class="card create-post-card"><h3>Create a post</h3><textarea id="postContent" placeholder="What's on your mind?" rows="3"></textarea><button onclick="createPost()">Post</button></div>
+  <div class="card create-post-card"><h3>Create a post</h3><textarea id="postContent" placeholder="What's on your mind?" rows="3"></textarea><label for="postMedia" class="muted" style="display:block;margin:10px 0 6px">Add a photo or video</label><input id="postMedia" type="file" accept="image/*,video/mp4,video/webm,video/quicktime"><small id="postMediaHint" class="muted">Photos and videos up to 50 MB</small><button onclick="createPost()">Post</button></div>
   <h2 class="feed-heading">News Feed</h2>
   <div id="feed">Loading posts...</div>
   <section class="public-profile-card" id="publicProfileCard" style="display:none">
@@ -314,11 +314,27 @@ function message(text){
 
 async function createPost(){
  const content=document.getElementById('postContent').value.trim();
- if(!content)return alert("Write something first!");
- const {error}=await db.from('posts').insert({user_id:currentUser.id,content});
+ const file=document.getElementById('postMedia').files[0];
+ if(!content&&!file)return alert("Write something or choose a photo/video first!");
+ let mediaUrl=null,mediaType=null;
+ if(file){
+  if(file.size>50*1024*1024)return alert("Please choose a file smaller than 50 MB.");
+  const allowed=file.type.startsWith('image/')||['video/mp4','video/webm','video/quicktime'].includes(file.type);
+  if(!allowed)return alert("Please choose an image or MP4, WebM, or MOV video.");
+  const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+  const path=currentUser.id+'/posts/'+Date.now()+'_'+safeName;
+  const {error:uploadError}=await db.storage.from('posts-media').upload(path,file,{contentType:file.type,upsert:false});
+  if(uploadError){alert('Media upload failed: '+uploadError.message);return;}
+  const {data}=db.storage.from('posts-media').getPublicUrl(path);
+  mediaUrl=data.publicUrl;
+  mediaType=file.type.startsWith('video/')?'video':'image';
+ }
+ const {error}=await db.from('posts').insert({user_id:currentUser.id,content,media_url:mediaUrl,media_type:mediaType});
  if(error){alert(error.message);return;}
  document.getElementById('postContent').value='';
- loadPosts();
+ document.getElementById('postMedia').value='';
+ document.getElementById('postMediaHint').textContent='Photos and videos up to 50 MB';
+ await loadPosts();
 }
 
 async function loadPosts(){
@@ -355,7 +371,15 @@ async function loadPosts(){
   head.append(avatar,author);
   const content=document.createElement('p');
   content.className='post-content';
-  content.textContent=post.content;
+  content.textContent=post.content||'';
+  if(post.media_url){
+   const media=post.media_type==='video'?document.createElement('video'):document.createElement('img');
+   media.className='post-media';
+   media.src=post.media_url;
+   if(post.media_type==='video'){media.controls=true;media.playsInline=true;}
+   else media.alt='Post photo';
+   div.append(head,content,media);
+  }else{div.append(head,content);}
   const actions=document.createElement('div');
   actions.className='post-actions';
   const likeButton=document.createElement('button');
@@ -384,7 +408,7 @@ async function loadPosts(){
    p.textContent=(commentProfile?.full_name||commentProfile?.username||'User')+': '+comment.content;
    commentList.appendChild(p);
   }
-  div.append(head,content,actions,commentArea,commentList);
+  div.append(actions,commentArea,commentList);
   feed.appendChild(div);
  }
 }
@@ -539,7 +563,7 @@ async function loadViewedProfilePosts(userId){
  const area=document.getElementById('publicProfilePosts');
  if(!area)return;
  area.textContent='Loading posts...';
- const {data,error}=await db.from('posts').select('id,content,created_at').eq('user_id',userId).order('created_at',{ascending:false});
+ const {data,error}=await db.from('posts').select('id,content,created_at,media_url,media_type').eq('user_id',userId).order('created_at',{ascending:false});
  if(error){area.textContent='Could not load posts: '+error.message;return;}
  area.innerHTML='';
  if(!data||!data.length){area.textContent='No posts yet.';return;}
@@ -564,7 +588,16 @@ async function loadViewedProfilePosts(userId){
   commentCount.textContent='💬 '+(comments?.length||0)+' comments';
   commentCount.style.cssText='padding:9px 6px;color:#606770;font-size:14px';
   actions.append(like,commentCount);
-  card.append(content,meta,actions);
+  card.append(content);
+  if(post.media_url){
+   const media=post.media_type==='video'?document.createElement('video'):document.createElement('img');
+   media.className='profile-post-media';
+   media.src=post.media_url;
+   if(post.media_type==='video'){media.controls=true;media.playsInline=true;}
+   else media.alt='Post photo';
+   card.appendChild(media);
+  }
+  card.append(meta,actions);
   area.appendChild(card);
  }
 }
