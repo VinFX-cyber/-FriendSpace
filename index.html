@@ -174,7 +174,7 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
   <nav class="side-nav"><a href="#feed" onclick="openHome(event)">📰 <span>News Feed</span></a><a href="#friendsPanel" onclick="openFriendsHome(event)">👥 <span>Friends</span></a><a href="#messagesCard" onclick="openMessagesHome(event)">💬 <span>Messages</span></a><a href="#profilePage" onclick="openProfileSettings(event)">👤 <span>My Profile</span></a></nav>
 </aside>
 <section class="fb-center">
-  <div class="welcome-row"><h2 id="welcome"></h2><button class="secondary" onclick="logout()">Log Out</button></div>
+  <div class="welcome-row"><h2 id="welcome"></h2></div>
   <div class="card create-post-card"><h3>Create a post</h3><textarea id="postContent" placeholder="What's on your mind?" rows="3"></textarea><label for="postMedia" class="muted" style="display:block;margin:10px 0 6px">Add a photo or video</label><input id="postMedia" type="file" accept="image/*,video/mp4,video/webm,video/quicktime"><small id="postMediaHint" class="muted">Photos and videos up to 50 MB</small><button onclick="createPost()">Post</button></div>
   <h2 class="feed-heading">News Feed</h2>
   <div id="feed">Loading posts...</div>
@@ -442,7 +442,7 @@ async function loadPosts(){
   const closeComments=document.createElement('button');
   closeComments.type='button';
   closeComments.textContent='✕ Close';
-  closeComments.onclick=()=>{commentOverlay.style.display='none';document.body.style.overflow='';};
+  closeComments.onclick=()=>{commentOverlay.style.display='none';if(commentOverlay.parentElement===document.body)div.appendChild(commentOverlay);document.body.style.overflow='';};
   commentHeader.append(commentTitle,closeComments);
   const commentList=document.createElement('div');
   commentList.className='comment-list comments-fullscreen-list';
@@ -469,7 +469,8 @@ async function loadPosts(){
   commentComposer.append(commentBox,commentButton);
   commentOverlay.append(commentHeader,commentList,commentComposer);
   commentLabel.onclick=()=>{
-   commentOverlay.style.display='flex';
+   if(commentOverlay.parentElement!==document.body)document.body.appendChild(commentOverlay);
+   commentOverlay.style.cssText='position:fixed!important;inset:0!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;z-index:2147483000!important;background:#fff!important;display:flex!important;flex-direction:column!important;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)!important;overflow:hidden!important;box-sizing:border-box!important;';
    document.body.style.overflow='hidden';
    commentBox.focus();
   };
