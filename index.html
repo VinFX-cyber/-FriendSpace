@@ -620,7 +620,7 @@ async function loadNotifications(){
  const list=document.getElementById('notificationsList');
  if(!list||!currentUser)return;
  const {data,error}=await db.from('notifications').select('id,type,content,created_at,is_read,actor_id').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(25);
- if(error){list.textContent='Notifications will appear here once notification setup is complete.';console.log(error.message);return;}
+ if(error){list.textContent='Could not load notifications: '+error.message;console.log('Notifications error:',error);return;}
  const unread=(data||[]).filter(item=>!item.is_read).length;
  const badge=document.getElementById('notificationBadge');
  if(badge)badge.textContent=unread?'('+unread+')':'';
