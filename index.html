@@ -415,8 +415,14 @@ async function addComment(postId,text){
   if(!person)continue;
   const entry=document.createElement('div');
   entry.className='friend-entry';
+  entry.style.cursor='pointer';
+  entry.setAttribute('role','button');
+  entry.setAttribute('tabindex','0');
+  entry.setAttribute('aria-label','Open '+(person.full_name||person.username||'friend')+' profile');
+  entry.onclick=()=>openUserProfile(person.id);
+  entry.onkeydown=(event)=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openUserProfile(person.id);}};
   const avatar=document.createElement('img');
-  avatar.className='friend-avatar';
+  avatar.className='friend-avatar profile-open';
   avatar.alt='';
   if(person.avatar_url)avatar.src=person.avatar_url;
   const details=document.createElement('div');
@@ -425,15 +431,11 @@ async function addComment(postId,text){
   name.textContent=person.full_name||person.username||'FriendSpace user';
   name.classList.add('profile-open');
   name.title='View profile';
-  name.onclick=()=>openUserProfile(person.id);
-  avatar.classList.add('profile-open');
-  avatar.title='View profile';
-  avatar.onclick=()=>openUserProfile(person.id);
   details.appendChild(name);
   const msg=document.createElement('button');
   msg.type='button';
   msg.textContent='Message';
-  msg.onclick=()=>openConversation(person.id,person.full_name||person.username||'Friend');
+  msg.onclick=(event)=>{event.stopPropagation();openConversation(person.id,person.full_name||person.username||'Friend');};
   entry.append(avatar,details,msg);
   list.appendChild(entry);
  }
@@ -502,13 +504,14 @@ div.append(avatar,name,button,messageButton);
 let viewedProfileId=null;
 async function openUserProfile(userId){
  const card=document.getElementById('publicProfileCard');
+ if(!card){alert('Profile panel is missing. Please refresh FriendSpace.');return;}
  card.style.display='block';
+ card.scrollIntoView({behavior:'smooth',block:'start'});
  document.getElementById('publicProfileName').textContent='Loading profile...';
  document.getElementById('publicProfileUsername').textContent='';
  document.getElementById('publicProfileBio').textContent='';
  document.getElementById('publicProfileAvatar').removeAttribute('src');
  viewedProfileId=userId;
- card.scrollIntoView({behavior:'smooth',block:'start'});
  const {data,error}=await db.from('profiles').select('id,username,full_name,bio,avatar_url').eq('id',userId).maybeSingle();
  if(error){document.getElementById('publicProfileName').textContent='Could not load this profile.';document.getElementById('publicProfileBio').textContent=error.message;return;}
  if(!data){document.getElementById('publicProfileName').textContent='Profile not found';return;}
