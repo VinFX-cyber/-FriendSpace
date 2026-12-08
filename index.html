@@ -102,7 +102,7 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
 .post-author strong{font-size:15px}
 .post-author small{font-size:12px}
 .post-content{margin:12px 0 16px;white-space:pre-wrap;overflow-wrap:anywhere}.post-media{display:block;width:100%;max-height:560px;object-fit:contain;border-radius:10px;margin:12px 0;background:#111}.profile-post-media{display:block;width:100%;max-height:420px;object-fit:contain;border-radius:10px;margin:10px 0;background:#111}
-.post-actions{display:flex;gap:8px;border-top:1px solid #e4e6eb;padding-top:10px;margin-top:10px}
+.comments-fullscreen{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;z-index:100100!important;background:#fff!important;display:none;flex-direction:column;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)!important;overflow:hidden!important;box-sizing:border-box!important}.comments-fullscreen-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #e4e6eb;flex:0 0 auto}.comments-fullscreen-header strong{font-size:20px}.comments-fullscreen-list{flex:1 1 auto;overflow-y:auto;min-height:0;padding:12px 0}.comments-fullscreen-list p{overflow-wrap:anywhere}.comments-fullscreen-composer{display:flex;gap:8px;flex:0 0 auto;padding:12px 0;border-top:1px solid #e4e6eb;background:#fff}.comments-fullscreen-composer input{flex:1;min-width:0;margin:0}.comments-fullscreen-composer button{white-space:nowrap}.post-media{width:100%;max-width:100%;height:auto;max-height:none;object-fit:contain}.post-actions{display:flex;gap:8px;border-top:1px solid #e4e6eb;padding-top:10px;margin-top:10px}
 .post-actions button{background:transparent;color:#606770;flex:1;padding:9px 6px}
 .post-actions button:hover{background:#f0f2f5;color:var(--fs-blue)}
 .comment-area{display:flex;gap:8px;margin-top:10px}
@@ -430,27 +430,50 @@ async function loadPosts(){
   likeButton.onclick=()=>toggleLike(post.id);
   const commentLabel=document.createElement('button');
   commentLabel.type='button';
-  commentLabel.textContent='💬 Comment';
-  commentLabel.onclick=()=>commentBox.focus();
+  commentLabel.textContent='💬 Comments ('+(comments?.length||0)+')';
   actions.append(likeButton,commentLabel);
-  const commentArea=document.createElement('div');
-  commentArea.className='comment-area';
-  const commentBox=document.createElement('input');
-  commentBox.placeholder='Write a comment...';
-  const commentButton=document.createElement('button');
-  commentButton.type='button';
-  commentButton.textContent='Send';
-  commentButton.onclick=()=>addComment(post.id,commentBox.value);
-  commentArea.append(commentBox,commentButton);
+  const commentOverlay=document.createElement('section');
+  commentOverlay.className='comments-fullscreen';
+  commentOverlay.style.display='none';
+  const commentHeader=document.createElement('div');
+  commentHeader.className='comments-fullscreen-header';
+  const commentTitle=document.createElement('strong');
+  commentTitle.textContent='Comments';
+  const closeComments=document.createElement('button');
+  closeComments.type='button';
+  closeComments.textContent='✕ Close';
+  closeComments.onclick=()=>{commentOverlay.style.display='none';document.body.style.overflow='';};
+  commentHeader.append(commentTitle,closeComments);
   const commentList=document.createElement('div');
-  commentList.className='comment-list';
+  commentList.className='comment-list comments-fullscreen-list';
+  if(!comments||!comments.length){
+   const empty=document.createElement('p');
+   empty.textContent='No comments yet. Be the first to comment.';
+   commentList.appendChild(empty);
+  }
   for(const comment of (comments||[])){
    const {data:commentProfile}=await db.from('profiles').select('username,full_name').eq('id',comment.user_id).maybeSingle();
    const p=document.createElement('p');
    p.textContent=(commentProfile?.full_name||commentProfile?.username||'User')+': '+comment.content;
    commentList.appendChild(p);
   }
-  div.append(actions,commentArea,commentList);
+  const commentComposer=document.createElement('div');
+  commentComposer.className='comments-fullscreen-composer';
+  const commentBox=document.createElement('input');
+  commentBox.placeholder='Write a comment...';
+  commentBox.setAttribute('aria-label','Write a comment');
+  const commentButton=document.createElement('button');
+  commentButton.type='button';
+  commentButton.textContent='Send';
+  commentButton.onclick=()=>addComment(post.id,commentBox.value);
+  commentComposer.append(commentBox,commentButton);
+  commentOverlay.append(commentHeader,commentList,commentComposer);
+  commentLabel.onclick=()=>{
+   commentOverlay.style.display='flex';
+   document.body.style.overflow='hidden';
+   commentBox.focus();
+  };
+  div.append(actions,commentOverlay);
   feed.appendChild(div);
  }
 }
