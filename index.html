@@ -162,6 +162,7 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
   <div class="sidebar-card profile-shortcut"><img id="sidebarAvatar" class="sidebar-avatar" alt=""><div><strong id="sidebarName">My profile</strong><small>Welcome to Vin App</small></div></div>
   <nav class="side-nav"><a href="#feed" onclick="goToSection(event,'feed')">📰 <span>News Feed</span></a><a href="#friendsPanel" onclick="goToSection(event,'friendsPanel')">👥 <span>Friends</span></a><a href="#messagesCard" onclick="openMessagesHome(event)">💬 <span>Messages</span></a><a href="#profilePanel" onclick="goToSection(event,'profilePanel')">👤 <span>My Profile</span></a></nav>
   <section class="sidebar-card" id="friendsPanel"><h3>Friends</h3><div id="friendsList">People you follow will appear here.</div></section>
+  <section class="sidebar-card" id="friendRequestsPanel"><h3>Friend Requests <span id="friendRequestCount"></span></h3><div id="friendRequestsList">Loading requests...</div></section>
 </aside>
 <section class="fb-center">
   <div class="welcome-row"><h2 id="welcome"></h2><button class="secondary" onclick="logout()">Log Out</button></div>
@@ -438,24 +439,27 @@ async function addComment(postId,text){
  loadPosts();
  if(viewedProfileId)loadViewedProfilePosts(viewedProfileId);
 }
- async function loadFriends(){
+async function loadFriends(){
  const list=document.getElementById('friendsList');
  if(!list||!currentUser)return;
- const {data,error}=await db.from('follows').select('following_id').eq('follower_id',currentUser.id);
- if(error){list.textContent='Could not load friends right now.';return;}
- if(!data||!data.length){list.textContent='Search for people and follow them to build your friends list.';return;}
+ const {data,error}=await db.from('friend_requests')
+  .select('id,sender_id,recipient_id')
+  .eq('status','accepted')
+  .or('sender_id.eq.'+currentUser.id+',recipient_id.eq.'+currentUser.id);
+ if(error){list.textContent='Could not load friends: '+error.message;return;}
+ if(!data||!data.length){list.textContent='No friends yet. Search for people and send a friend request.';return;}
  list.innerHTML='';
- for(const follow of data){
-  const {data:person}=await db.from('profiles').select('id,username,full_name,avatar_url').eq('id',follow.following_id).maybeSingle();
+ const seen=new Set();
+ for(const request of data){
+  const friendId=request.sender_id===currentUser.id?request.recipient_id:request.sender_id;
+  if(seen.has(friendId))continue;
+  seen.add(friendId);
+  const {data:person}=await db.from('profiles').select('id,username,full_name,avatar_url').eq('id',friendId).maybeSingle();
   if(!person)continue;
   const entry=document.createElement('div');
   entry.className='friend-entry';
   entry.style.cursor='pointer';
-  entry.setAttribute('role','button');
-  entry.setAttribute('tabindex','0');
-  entry.setAttribute('aria-label','Open '+(person.full_name||person.username||'friend')+' profile');
   entry.onclick=()=>openUserProfile(person.id);
-  entry.onkeydown=(event)=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openUserProfile(person.id);}};
   const avatar=document.createElement('img');
   avatar.className='friend-avatar profile-open';
   avatar.alt='';
@@ -464,8 +468,6 @@ async function addComment(postId,text){
   details.className='friend-details';
   const name=document.createElement('strong');
   name.textContent=person.full_name||person.username||'Vin App user';
-  name.classList.add('profile-open');
-  name.title='View profile';
   details.appendChild(name);
   const msg=document.createElement('button');
   msg.type='button';
@@ -475,6 +477,94 @@ async function addComment(postId,text){
   list.appendChild(entry);
  }
  if(!list.children.length)list.textContent='Your friends will appear here.';
+}
+async function loadFriendRequests(){
+ const list=document.getElementById('friendRequestsList');
+ if(!list||!currentUser)return;
+ const {data,error}=await db.from('friend_requests')
+  .select('id,sender_id,recipient_id,status,created_at')
+  .or('sender_id.eq.'+currentUser.id+',recipient_id.eq.'+currentUser.id)
+  .order('created_at',{ascending:false});
+ if(error){list.textContent='Could not load friend requests: '+error.message;return;}
+ const incoming=(data||[]).filter(r=>r.recipient_id===currentUser.id&&r.status==='pending');
+ const count=document.getElementById('friendRequestCount');
+ if(count)count.textContent=incoming.length?'('+incoming.length+')':'';
+ list.innerHTML='';
+ if(!data||!data.length){list.textContent='No friend requests yet.';return;}
+ const pending=[...incoming,...data.filter(r=>r.sender_id===currentUser.id&&r.status==='pending')];
+ if(!pending.length){list.textContent='No pending friend requests.';return;}
+ for(const request of pending){
+  const personId=request.sender_id===currentUser.id?request.recipient_id:request.sender_id;
+  const {data:person}=await db.from('profiles').select('id,username,full_name,avatar_url').eq('id',personId).maybeSingle();
+  const row=document.createElement('div');
+  row.className='person-result';
+  const label=document.createElement('strong');
+  label.className='person-name';
+  label.textContent=person?.full_name||person?.username||'Vin App user';
+  label.onclick=()=>openUserProfile(personId);
+  row.appendChild(label);
+  const action=document.createElement('button');
+  action.type='button';
+  if(request.status==='pending'&&request.recipient_id===currentUser.id){
+   action.textContent='Accept';
+   action.onclick=()=>respondToFriendRequest(request.id,'accepted');
+   const reject=document.createElement('button');
+   reject.type='button';reject.textContent='Reject';
+   reject.onclick=()=>respondToFriendRequest(request.id,'rejected');
+   row.append(action,reject);
+  }else{
+   action.textContent='Cancel';
+   action.onclick=()=>cancelFriendRequest(request.id);
+   row.appendChild(action);
+  }
+  list.appendChild(row);
+ }
+}
+async function setFriendActionButton(button,userId){
+ button.disabled=true;
+ const {data,error}=await db.from('friend_requests').select('id,sender_id,recipient_id,status')
+  .or('and(sender_id.eq.'+currentUser.id+',recipient_id.eq.'+userId+'),and(sender_id.eq.'+userId+',recipient_id.eq.'+currentUser.id+')');
+ if(error){button.textContent='Request unavailable';button.title=error.message;button.disabled=false;return;}
+ const relation=(data||[]).find(r=>r.status==='accepted'||r.status==='pending');
+ if(!relation){button.textContent='Add Friend';button.onclick=()=>sendFriendRequest(userId);button.disabled=false;return;}
+ if(relation.status==='accepted'){button.textContent='Friends';button.disabled=true;return;}
+ if(relation.sender_id===currentUser.id){button.textContent='Request Sent';button.onclick=()=>cancelFriendRequest(relation.id);button.disabled=false;return;}
+ button.textContent='Respond to Request';
+ button.onclick=()=>{document.getElementById('friendRequestsPanel')?.scrollIntoView({behavior:'smooth'});loadFriendRequests();};
+ button.disabled=false;
+}
+async function sendFriendRequest(userId){
+ if(!currentUser||userId===currentUser.id)return;
+ const {data:existing,error:checkError}=await db.from('friend_requests')
+  .select('id,sender_id,recipient_id,status')
+  .or('and(sender_id.eq.'+currentUser.id+',recipient_id.eq.'+userId+'),and(sender_id.eq.'+userId+',recipient_id.eq.'+currentUser.id+')');
+ if(checkError){alert(checkError.message);return;}
+ const relation=(existing||[]).find(r=>r.status==='pending'||r.status==='accepted');
+ if(relation){
+  if(relation.status==='accepted'){alert('You are already friends.');return;}
+  if(relation.sender_id===userId){
+   const {error}=await db.from('friend_requests').update({status:'accepted'}).eq('id',relation.id);
+   if(error){alert(error.message);return;}
+   alert('Friend request accepted! ❤️');
+  }else{alert('Friend request already sent.');return;}
+ }else{
+  const {error}=await db.from('friend_requests').insert({sender_id:currentUser.id,recipient_id:userId,status:'pending'});
+  if(error){alert(error.message);return;}
+  alert('Friend request sent! ❤️');
+ }
+ await searchUsers();await loadFriendRequests();await loadFriends();
+}
+async function respondToFriendRequest(requestId,status){
+ if(!['accepted','rejected'].includes(status))return;
+ const {error}=await db.from('friend_requests').update({status}).eq('id',requestId).eq('recipient_id',currentUser.id);
+ if(error){alert(error.message);return;}
+ alert(status==='accepted'?'Friend request accepted!':'Friend request rejected.');
+ await loadFriendRequests();await loadFriends();await searchUsers();
+}
+async function cancelFriendRequest(requestId){
+ const {error}=await db.from('friend_requests').delete().eq('id',requestId).eq('sender_id',currentUser.id);
+ if(error){alert(error.message);return;}
+ await loadFriendRequests();await loadFriends();await searchUsers();
 }
 async function searchUsers(){
  const term=document.getElementById('searchUser').value.trim();
@@ -519,19 +609,13 @@ async function searchUsers(){
   avatar.onclick=()=>openUserProfile(user.id);
 
   const button=document.createElement('button');
-
-const {data:followCheck}=await db.from('follows')
- .select('id')
- .eq('follower_id',currentUser.id)
- .eq('following_id',user.id)
- .maybeSingle();
-
-button.textContent=followCheck ? "Following" : "Follow";
-button.onclick=()=>followUser(user.id);
+  button.type='button';
+  await setFriendActionButton(button,user.id);
   const messageButton=document.createElement('button');
-messageButton.textContent='Message';
-messageButton.onclick=()=>openConversation(user.id,user.full_name || user.username);
-div.append(avatar,name,button,messageButton);
+  messageButton.type='button';
+  messageButton.textContent='Message';
+  messageButton.onclick=()=>openConversation(user.id,user.full_name || user.username);
+  div.append(avatar,name,button,messageButton);
  
  results.appendChild(div);
  }
@@ -709,49 +793,6 @@ function openConversation(userId,displayName){
  activeConversationUser=null;
  document.getElementById('messagesCard').style.display='none';
  document.getElementById('privateMessageText').value='';
-}
-
-async function followUser(userId){
- const {data:existing,error:checkError}=await db
-  .from('follows')
-  .select('id')
-  .eq('follower_id',currentUser.id)
-  .eq('following_id',userId)
-  .maybeSingle();
-
- if(checkError){
-  alert(checkError.message);
-  return;
- }
-
- if(existing){
-  const {error}=await db.from('follows')
-   .delete()
-   .eq('id',existing.id);
-
-  if(error){
-   alert(error.message);
-   return;
-  }
-
-  alert("Unfollowed successfully.");
- }else{
-  const {error}=await db.from('follows')
-   .insert({
-    follower_id:currentUser.id,
-    following_id:userId
-   });
-
-  if(error){
-   alert(error.message);
-   return;
-  }
-
-  alert("Following successfully! ❤️");
- }
-
- searchUsers();
- loadFriends();
 }
 
 async function uploadAvatar(){
