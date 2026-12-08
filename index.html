@@ -337,6 +337,18 @@ async function loadAvatar(){
  loadPosts();
  loadProfile();
  loadFriends();
+ loadNotifications();
+ startNotificationUpdates();
+}
+let notificationRefreshTimer=null;
+function startNotificationUpdates(){
+ if(notificationRefreshTimer)clearInterval(notificationRefreshTimer);
+ notificationRefreshTimer=setInterval(()=>{if(currentUser)loadNotifications();},15000);
+ if(currentUser){
+  db.channel('vin-app-notifications-'+currentUser.id)
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'user_id=eq.'+currentUser.id},()=>loadNotifications())
+   .subscribe();
+ }
 }
 function message(text){
  document.getElementById('message').textContent=text;
