@@ -211,7 +211,7 @@ async function signup(){
  const password=document.getElementById('password').value;
  const username=document.getElementById('username').value.trim();
  if(!username||!email||!password){message("Fill in all fields.");return;}
- const {data,error}=await db.auth.signUp({email,password,options:{data:{username}}});
+ const {data,error}=await db.auth.signUp({email,password,options:{data:{username},emailRedirectTo:window.location.origin+window.location.pathname}});
  if(error){message(error.message);return;}
  if(data.user && data.session){
   await saveProfile(data.user,username);
