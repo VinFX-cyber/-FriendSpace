@@ -200,12 +200,11 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
 <section class="app-page" id="friendsPage" style="display:none"><h2>Friends</h2><section class="sidebar-card" id="friendsPanel" style="display:none"><h3>Friends</h3><div id="friendsList">People you follow will appear here.</div></section>
 <section class="sidebar-card" id="friendRequestsPanel" style="display:none"><h3>Friend Requests <span id="friendRequestCount"></span></h3><div id="friendRequestsList">Loading requests...</div></section>
 </section>
-<section class="app-page" id="messagesPage" style="display:none"><h2>Messages</h2><section class="sidebar-card chat-panel" id="messagesCard" style="display:none">
-<h3 id="conversationTitle">Private Messages</h3>
-<div id="messageList">Select a friend to start chatting.</div>
+<section class="app-page" id="messagesPage" style="display:none"><h2>Messages</h2><section class="sidebar-card" id="messagesInbox"><h3>Your chats</h3><p class="muted">Tap a friend to open your conversation.</p><div id="messageFriendsList">Loading your friends...</div></section><section class="sidebar-card chat-panel" id="messagesCard" style="display:none!important">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 id="conversationTitle">Private Messages</h3><button type="button" class="secondary" onclick="backToMessageInbox()">← All chats</button></div>
+<div id="messageList">No messages yet. Say hello!</div>
 <textarea id="privateMessageText" placeholder="Write a private message..." rows="3"></textarea>
 <button onclick="sendPrivateMessage()">Send Message</button>
-<button class="secondary" onclick="closeConversation()">Close Chat</button>
 </section>
 </section>
 <section class="app-page" id="notificationsPage" style="display:none"><section class="notification-panel" id="notificationsCard" style="display:none"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 style="margin:0">Notifications</h3><button type="button" class="secondary" onclick="markAllNotificationsRead()">Mark all read</button></div><div id="notificationsList" style="margin-top:10px">Loading notifications...</div></section>
@@ -873,11 +872,37 @@ function openMessagesHome(event){
  if(event)event.preventDefault();
  document.querySelector('.fb-layout').style.display='none';hideAppPages();
  document.getElementById('messagesPage').style.display='block';
- if(!activeConversationUser){
-  document.getElementById('conversationTitle').textContent='Messages';
-  document.getElementById('messageList').textContent='Choose a friend and tap Message to open your private conversation.';
- }
+ document.getElementById('messagesInbox').style.display='block';
+ document.getElementById('messagesCard').style.setProperty('display','none','important');
+ activeConversationUser=null;
+ loadMessageFriends();
  window.scrollTo({top:0,behavior:'smooth'});
+}
+async function loadMessageFriends(){
+ const list=document.getElementById('messageFriendsList');
+ if(!list||!currentUser)return;
+ list.textContent='Loading your friends...';
+ const {data,error}=await db.from('friend_requests').select('sender_id,recipient_id').eq('status','accepted').or('sender_id.eq.'+currentUser.id+',recipient_id.eq.'+currentUser.id);
+ if(error){list.textContent='Could not load chats: '+error.message;return;}
+ const ids=[...new Set((data||[]).map(r=>r.sender_id===currentUser.id?r.recipient_id:r.sender_id))];
+ list.innerHTML='';
+ if(!ids.length){list.textContent='Your friends will appear here after you accept or receive a friend request.';return;}
+ for(const id of ids){
+  const {data:person,error:profileError}=await db.from('profiles').select('id,username,full_name,avatar_url').eq('id',id).maybeSingle();
+  if(profileError||!person)continue;
+  const row=document.createElement('button');row.type='button';row.className='friend-entry';row.style.cssText='display:flex;width:100%;align-items:center;gap:12px;text-align:left;background:#fff;color:#222;border:0;border-bottom:1px solid #e4e6eb;border-radius:0;padding:12px 4px';
+  const avatar=document.createElement('img');avatar.className='friend-avatar';avatar.alt='';if(person.avatar_url)avatar.src=person.avatar_url;
+  const name=document.createElement('strong');name.textContent=person.full_name||person.username||'Vin App user';
+  const hint=document.createElement('span');hint.textContent='Open chat →';hint.style.cssText='margin-left:auto;color:#1877f2;font-size:13px';
+  row.append(avatar,name,hint);row.onclick=()=>openConversation(person.id,person.full_name||person.username||'Friend');list.appendChild(row);
+ }
+ if(!list.children.length)list.textContent='Your friends will appear here.';
+}
+function backToMessageInbox(){
+ activeConversationUser=null;
+ document.getElementById('messagesCard').style.setProperty('display','none','important');
+ document.getElementById('messagesInbox').style.display='block';
+ document.getElementById('privateMessageText').value='';
 }
 function openConversation(userId,displayName){
  if(!currentUser||!userId)return;
@@ -886,8 +911,9 @@ function openConversation(userId,displayName){
  hideAppPages();
  document.getElementById('messagesPage').style.display='block';
  activeConversationUser=userId;
+ document.getElementById('messagesInbox').style.display='none';
  const panel=document.getElementById('messagesCard');
- panel.style.display='block';
+ panel.style.setProperty('display','block','important');
  document.getElementById('conversationTitle').textContent='Chat with '+displayName;
  document.getElementById('privateMessageText').value='';
  loadPrivateMessages();
