@@ -510,7 +510,10 @@ let viewedProfileId=null;
 async function openUserProfile(userId){
  const card=document.getElementById('publicProfileCard');
  if(!card){alert('Profile page is missing. Please refresh FriendSpace.');return;}
- card.style.display='block';
+ if(card.parentElement!==document.body)document.body.appendChild(card);
+ card.style.cssText='display:block!important;position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;overflow-y:auto!important;z-index:99999!important;margin:0!important;padding:16px!important;border:0!important;border-radius:0!important;background:#f0f2f5!important;box-shadow:none!important;';
+ const inner=card.querySelector('.profile-inner');
+ if(inner)inner.style.cssText='width:100%;max-width:900px;margin:20px auto;background:#fff;border:1px solid #e4e6eb;border-radius:14px;padding:24px;box-shadow:0 1px 3px rgba(0,0,0,.12);';
  document.body.style.overflow='hidden';
  document.getElementById('publicProfileName').textContent='Loading profile...';
  document.getElementById('publicProfileUsername').textContent='';
@@ -532,7 +535,11 @@ function messageViewedProfile(){
  openConversation(viewedProfileId,name);
 }
 function closeUserProfile(){
- document.getElementById('publicProfileCard').style.display='none';
+ const card=document.getElementById('publicProfileCard');
+ card.style.display='none';
+ card.style.cssText='';
+ const inner=card.querySelector('.profile-inner');
+ if(inner)inner.style.cssText='';
  document.body.style.overflow='';
  viewedProfileId=null;
 }
