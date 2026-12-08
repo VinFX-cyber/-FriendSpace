@@ -728,8 +728,19 @@ async function loadViewedProfilePosts(userId){
 }
 function messageViewedProfile(){
  if(!viewedProfileId||viewedProfileId===currentUser.id)return;
+ const userId=viewedProfileId;
  const name=document.getElementById('publicProfileName').textContent;
- openConversation(viewedProfileId,name);
+ closeUserProfile();
+ openConversation(userId,name);
+}
+async function respondToNotificationFriendRequest(actorId,status){
+ if(!currentUser||!actorId)return;
+ const {data,error}=await db.from('friend_requests').select('id')
+  .eq('sender_id',actorId).eq('recipient_id',currentUser.id).eq('status','pending').maybeSingle();
+ if(error){alert(error.message);return;}
+ if(!data){alert('This friend request is no longer pending.');await loadNotifications();return;}
+ await respondToFriendRequest(data.id,status);
+ await loadNotifications();
 }
 function closeUserProfile(){
  const card=document.getElementById('publicProfileCard');
@@ -763,8 +774,20 @@ async function loadNotifications(){
   const date=document.createElement('small');
   date.textContent=new Date(item.created_at).toLocaleString();
   copy.append(message,date);
+  if(item.type==='friend_request'&&item.actor_id){
+   const actions=document.createElement('div');
+   actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:9px';
+   const accept=document.createElement('button');
+   accept.type='button';accept.textContent='Accept';
+   accept.onclick=async(event)=>{event.stopPropagation();await respondToNotificationFriendRequest(item.actor_id,'accepted');};
+   const reject=document.createElement('button');
+   reject.type='button';reject.textContent='Reject';
+   reject.style.background='#65676b';
+   reject.onclick=async(event)=>{event.stopPropagation();await respondToNotificationFriendRequest(item.actor_id,'rejected');};
+   actions.append(accept,reject);copy.appendChild(actions);
+  }
   row.append(dot,copy);
-  row.onclick=async()=>{if(!item.is_read){await db.from('notifications').update({is_read:true}).eq('id',item.id).eq('user_id',currentUser.id);}if(item.actor_id)openUserProfile(item.actor_id);loadNotifications();};
+  row.onclick=async()=>{if(!item.is_read){await db.from('notifications').update({is_read:true}).eq('id',item.id).eq('user_id',currentUser.id);}if(item.type==='friend_request'){openFriendsHome();}else if(item.actor_id){openUserProfile(item.actor_id);}loadNotifications();};
   list.appendChild(row);
  }
 }
@@ -817,12 +840,18 @@ function openMessagesHome(event){
  window.scrollTo({top:0,behavior:'smooth'});
 }
 function openConversation(userId,displayName){
+ if(!currentUser||!userId)return;
+ if(document.getElementById('publicProfileCard')?.style.display!=='none'&&viewedProfileId)closeUserProfile();
+ document.querySelector('.fb-layout').style.display='none';
+ hideAppPages();
+ document.getElementById('messagesPage').style.display='block';
  activeConversationUser=userId;
  const panel=document.getElementById('messagesCard');
  panel.style.display='block';
  document.getElementById('conversationTitle').textContent='Chat with '+displayName;
+ document.getElementById('privateMessageText').value='';
  loadPrivateMessages();
- panel.scrollIntoView({behavior:'smooth',block:'start'});
+ window.scrollTo({top:0,behavior:'smooth'});
 }
  async function loadPrivateMessages(){
  if(!currentUser||!activeConversationUser)return;
@@ -842,9 +871,10 @@ function openConversation(userId,displayName){
  async function sendPrivateMessage(){
  const box=document.getElementById('privateMessageText');
  const content=box.value.trim();
- if(!content||!activeConversationUser)return;
+ if(!currentUser||!activeConversationUser){alert('Open a conversation first.');return;}
+ if(!content)return;
  const {error}=await db.from('messages').insert({sender_id:currentUser.id,receiver_id:activeConversationUser,content:content});
- if(error){alert(error.message);return;}
+ if(error){alert('Message could not be sent: '+error.message);return;}
  box.value='';
  await loadPrivateMessages();
 }
