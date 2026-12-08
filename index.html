@@ -136,13 +136,26 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
  .fb-center{order:1}
  .fb-right{order:2}
  .chat-panel{width:100%}
-}</style>
+}
+/* Top search and separate profile settings page */
+.site-header{gap:16px}
+.header-search{position:relative;display:flex;align-items:center;gap:6px;background:#f0f2f5;border-radius:24px;padding:5px 8px;max-width:360px;min-width:180px}
+.header-search input{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:20px!important;padding:9px 12px!important;min-width:0}
+.header-search button{padding:8px 12px;border-radius:20px}
+.header-search-results{display:none;position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:50;background:#fff;border:1px solid #e4e6eb;border-radius:12px;padding:8px;box-shadow:0 4px 16px rgba(0,0,0,.15);max-height:65vh;overflow:auto}
+.header-search-results:not(:empty){display:block}
+.profile-settings-page{max-width:900px;margin:22px auto;padding:18px}
+.profile-settings-inner{max-width:650px;margin:0 auto;background:#fff;border:1px solid #e4e6eb;border-radius:14px;padding:24px;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.profile-settings-inner label{display:block;font-weight:700;margin:14px 0 6px}
+.profile-settings-inner button{margin-top:12px}
+@media(max-width:700px){.site-header{gap:8px}.header-search{order:2;max-width:none;width:100%;min-width:0}.header-links{order:3}.brand{order:1}.header-search-results{width:100%}.profile-settings-inner{padding:16px}}
+</style>
 </head>
 <body>
 <header class="site-header">
   <a class="brand" href="#">🌎 Vin App</a>
-  <div class="header-search">Connect with friends and the world</div>
-  <nav class="header-links"><a href="#feed" onclick="openHome(event)">🏠 Home</a><a href="#friendsPanel" onclick="openFriendsHome(event)">👥 Friends</a><a href="#messagesCard" onclick="openMessagesHome(event)">💬 Messages</a><a href="#notificationsCard" onclick="openNotifications(event)">🔔 <span id="notificationBadge"></span></a></nav>
+  <div class="header-search"><input type="text" id="searchUser" placeholder="Search friends..." onkeydown="if(event.key==='Enter')searchUsers()"><button type="button" onclick="searchUsers()">Search</button><div id="searchResults" class="header-search-results"></div></div>
+  <nav class="header-links"><a href="#feed" onclick="openHome(event)">🏠 Home</a><a href="#friendsPanel" onclick="openFriendsHome(event)">👥 Friends</a><a href="#messagesCard" onclick="openMessagesHome(event)">💬 Messages</a><a href="#notificationsCard" onclick="openNotifications(event)">🔔 <span id="notificationBadge"></span></a><a href="#profilePage" onclick="openProfileSettings(event)" id="topProfileLink">👤 <span id="topProfileName">Profile</span></a></nav>
 </header>
 <main>
 <div class="card auth-card" id="auth">
@@ -159,7 +172,7 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
 <div class="fb-layout">
 <aside class="fb-left">
   <div class="sidebar-card profile-shortcut"><img id="sidebarAvatar" class="sidebar-avatar" alt=""><div><strong id="sidebarName">My profile</strong><small>Welcome to Vin App</small></div></div>
-  <nav class="side-nav"><a href="#feed" onclick="openHome(event)">📰 <span>News Feed</span></a><a href="#friendsPanel" onclick="openFriendsHome(event)">👥 <span>Friends</span></a><a href="#messagesCard" onclick="openMessagesHome(event)">💬 <span>Messages</span></a><a href="#profilePanel" onclick="goToSection(event,'profilePanel')">👤 <span>My Profile</span></a></nav>
+  <nav class="side-nav"><a href="#feed" onclick="openHome(event)">📰 <span>News Feed</span></a><a href="#friendsPanel" onclick="openFriendsHome(event)">👥 <span>Friends</span></a><a href="#messagesCard" onclick="openMessagesHome(event)">💬 <span>Messages</span></a><a href="#profilePage" onclick="openProfileSettings(event)">👤 <span>My Profile</span></a></nav>
   <section class="sidebar-card" id="friendsPanel" style="display:none"><h3>Friends</h3><div id="friendsList">People you follow will appear here.</div></section>
   <section class="sidebar-card" id="friendRequestsPanel" style="display:none"><h3>Friend Requests <span id="friendRequestCount"></span></h3><div id="friendRequestsList">Loading requests...</div></section>
 </aside>
@@ -192,11 +205,22 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
   </section>
 </section>
 <aside class="fb-right">
-  <section class="sidebar-card"><h3>Find Friends</h3><p class="muted">Search for people to connect with.</p><input type="text" id="searchUser" placeholder="Search username"><button onclick="searchUsers()">Search</button><div id="searchResults"></div></section>
-  <section class="sidebar-card" id="profilePanel"><h3>My Profile</h3><input type="text" id="fullName" placeholder="Your full name"><textarea id="bio" placeholder="Write your bio"></textarea><button onclick="updateProfile()">Save Profile</button><h4>Profile photo</h4><input type="file" id="avatarFile" accept="image/*"><button onclick="uploadAvatar()">Upload Photo</button><img id="avatarPreview" width="100" style="border-radius:50%;display:none;"></section>
   <section class="sidebar-card"><h3>Vin App</h3><p class="muted">A place to share moments and stay connected.</p></section>
 </aside>
 </div>
+<section class="profile-settings-page" id="profilePage" style="display:none">
+  <div class="profile-settings-inner">
+    <button type="button" class="secondary" onclick="openHome(event)">← Back to Home</button>
+    <h2>My Profile</h2>
+    <p class="muted">Manage your personal information and profile photo.</p>
+    <label for="fullName">Full name</label><input type="text" id="fullName" placeholder="Your full name">
+    <label for="bio">Bio</label><textarea id="bio" placeholder="Write your bio"></textarea>
+    <button onclick="updateProfile()">Save Profile</button>
+    <hr><h3>Profile photo</h3>
+    <input type="file" id="avatarFile" accept="image/*"><button onclick="uploadAvatar()">Upload Photo</button>
+    <img id="avatarPreview" width="110" style="border-radius:50%;display:none;">
+  </div>
+</section>
 </div>
 </main>
 <script>
@@ -303,6 +327,7 @@ async function loadAvatar(){
  document.getElementById('auth').style.display='none';
  document.getElementById('app').style.display='block';
  document.getElementById('welcome').textContent="Welcome to Vin App!";
+ document.getElementById('topProfileName').textContent=user.user_metadata?.username || user.email?.split('@')[0] || 'Profile';
  document.getElementById('sidebarName').textContent=user.user_metadata?.username || user.email?.split('@')[0] || 'My profile';
  loadAvatar();
  loadPosts();
@@ -742,9 +767,19 @@ function openNotifications(event){
 }
 function openHome(event){
  if(event)event.preventDefault();
+ document.getElementById('profilePage').style.display='none';
+ document.querySelector('.fb-layout').style.display='grid';
  document.getElementById('friendsPanel').style.display='none';
  document.getElementById('friendRequestsPanel').style.display='none';
  document.getElementById('feed')?.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function openProfileSettings(event){
+ if(event)event.preventDefault();
+ document.querySelector('.fb-layout').style.display='none';
+ document.getElementById('profilePage').style.display='block';
+ loadProfile();
+ loadAvatar();
+ window.scrollTo({top:0,behavior:'smooth'});
 }
 function openFriendsHome(event){
  if(event)event.preventDefault();
