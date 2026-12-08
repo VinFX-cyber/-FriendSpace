@@ -52,7 +52,7 @@ nav a:hover{background:#f0f2f5;border-radius:8px}
 .header-links{margin-left:auto;display:flex;align-items:center;gap:14px;color:#606770;font-weight:700}
 .header-links span{white-space:nowrap}
 main{max-width:1440px!important;display:block!important;padding:20px!important}
-.fb-layout{display:grid;grid-template-columns:minmax(0,760px);justify-content:center;gap:0;align-items:start}.fb-left,.fb-right{display:none}.fb-center{width:100%;max-width:760px;margin:0 auto}
+.fb-layout{display:grid;grid-template-columns:minmax(0,760px);justify-content:center;gap:0;align-items:start}.fb-left,.fb-right{display:none}.fb-center{width:100%;max-width:760px;margin:0 auto}.app-page{max-width:760px;margin:18px auto;background:#fff;border:1px solid var(--fs-border);border-radius:12px;padding:18px;box-shadow:var(--fs-shadow)}.app-page h2{margin-top:0}.app-page #friendsPanel,.app-page #friendRequestsPanel,.app-page #messagesCard,.app-page #notificationsCard{display:block!important}
 .fb-left,.fb-right{position:sticky;top:82px;max-height:calc(100vh - 95px);overflow:auto}
 .sidebar-card{background:#fff;border:1px solid #e4e6eb;border-radius:12px;padding:15px;margin-bottom:15px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .sidebar-card h3{font-size:17px;margin:0 0 13px}
@@ -172,12 +172,9 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
 <div class="fb-layout">
 <aside class="fb-left">
   <nav class="side-nav"><a href="#feed" onclick="openHome(event)">📰 <span>News Feed</span></a><a href="#friendsPanel" onclick="openFriendsHome(event)">👥 <span>Friends</span></a><a href="#messagesCard" onclick="openMessagesHome(event)">💬 <span>Messages</span></a><a href="#profilePage" onclick="openProfileSettings(event)">👤 <span>My Profile</span></a></nav>
-  <section class="sidebar-card" id="friendsPanel" style="display:none"><h3>Friends</h3><div id="friendsList">People you follow will appear here.</div></section>
-  <section class="sidebar-card" id="friendRequestsPanel" style="display:none"><h3>Friend Requests <span id="friendRequestCount"></span></h3><div id="friendRequestsList">Loading requests...</div></section>
 </aside>
 <section class="fb-center">
   <div class="welcome-row"><h2 id="welcome"></h2><button class="secondary" onclick="logout()">Log Out</button></div>
-  <section class="notification-panel" id="notificationsCard" style="display:none"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 style="margin:0">Notifications</h3><button type="button" class="secondary" onclick="markAllNotificationsRead()">Mark all read</button></div><div id="notificationsList" style="margin-top:10px">Loading notifications...</div></section>
   <div class="card create-post-card"><h3>Create a post</h3><textarea id="postContent" placeholder="What's on your mind?" rows="3"></textarea><label for="postMedia" class="muted" style="display:block;margin:10px 0 6px">Add a photo or video</label><input id="postMedia" type="file" accept="image/*,video/mp4,video/webm,video/quicktime"><small id="postMediaHint" class="muted">Photos and videos up to 50 MB</small><button onclick="createPost()">Post</button></div>
   <h2 class="feed-heading">News Feed</h2>
   <div id="feed">Loading posts...</div>
@@ -195,18 +192,24 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
       <div id="publicProfilePosts"><p class="muted">Loading posts...</p></div>
     </div>
   </section>
-  <section class="sidebar-card chat-panel" id="messagesCard" style="display:none">
-    <h3 id="conversationTitle">Private Messages</h3>
-    <div id="messageList">Select a friend to start chatting.</div>
-    <textarea id="privateMessageText" placeholder="Write a private message..." rows="3"></textarea>
-    <button onclick="sendPrivateMessage()">Send Message</button>
-    <button class="secondary" onclick="closeConversation()">Close Chat</button>
-  </section>
 </section>
 <aside class="fb-right">
   <section class="sidebar-card"><h3>Vin App</h3><p class="muted">A place to share moments and stay connected.</p></section>
 </aside>
 </div>
+<section class="app-page" id="friendsPage" style="display:none"><h2>Friends</h2><section class="sidebar-card" id="friendsPanel" style="display:none"><h3>Friends</h3><div id="friendsList">People you follow will appear here.</div></section>
+<section class="sidebar-card" id="friendRequestsPanel" style="display:none"><h3>Friend Requests <span id="friendRequestCount"></span></h3><div id="friendRequestsList">Loading requests...</div></section>
+</section>
+<section class="app-page" id="messagesPage" style="display:none"><h2>Messages</h2><section class="sidebar-card chat-panel" id="messagesCard" style="display:none">
+<h3 id="conversationTitle">Private Messages</h3>
+<div id="messageList">Select a friend to start chatting.</div>
+<textarea id="privateMessageText" placeholder="Write a private message..." rows="3"></textarea>
+<button onclick="sendPrivateMessage()">Send Message</button>
+<button class="secondary" onclick="closeConversation()">Close Chat</button>
+</section>
+</section>
+<section class="app-page" id="notificationsPage" style="display:none"><section class="notification-panel" id="notificationsCard" style="display:none"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 style="margin:0">Notifications</h3><button type="button" class="secondary" onclick="markAllNotificationsRead()">Mark all read</button></div><div id="notificationsList" style="margin-top:10px">Loading notifications...</div></section>
+</section>
 <section class="profile-settings-page" id="profilePage" style="display:none">
   <div class="profile-settings-inner">
     <button type="button" class="secondary" onclick="openHome(event)">← Back to Home</button>
@@ -759,38 +762,31 @@ async function markAllNotificationsRead(){
  if(error){alert(error.message);return;}
  await loadNotifications();
 }
+function hideAppPages(){
+ ['friendsPage','messagesPage','notificationsPage','profilePage'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
+}
 function openNotifications(event){
  if(event)event.preventDefault();
- const panel=document.getElementById('notificationsCard');
- panel.style.display='block';
- loadNotifications();
- panel.scrollIntoView({behavior:'smooth',block:'start'});
+ document.querySelector('.fb-layout').style.display='none';hideAppPages();
+ document.getElementById('notificationsPage').style.display='block';
+ loadNotifications();window.scrollTo({top:0,behavior:'smooth'});
 }
 function openHome(event){
  if(event)event.preventDefault();
- document.getElementById('profilePage').style.display='none';
- document.querySelector('.fb-layout').style.display='grid';
- document.getElementById('friendsPanel').style.display='none';
- document.getElementById('friendRequestsPanel').style.display='none';
- document.getElementById('feed')?.scrollIntoView({behavior:'smooth',block:'start'});
+ hideAppPages();document.querySelector('.fb-layout').style.display='grid';
+ window.scrollTo({top:0,behavior:'smooth'});
 }
 function openProfileSettings(event){
  if(event)event.preventDefault();
- document.querySelector('.fb-layout').style.display='none';
+ document.querySelector('.fb-layout').style.display='none';hideAppPages();
  document.getElementById('profilePage').style.display='block';
- loadProfile();
- loadAvatar();
- window.scrollTo({top:0,behavior:'smooth'});
+ loadProfile();loadAvatar();window.scrollTo({top:0,behavior:'smooth'});
 }
 function openFriendsHome(event){
  if(event)event.preventDefault();
- const friends=document.getElementById('friendsPanel');
- const requests=document.getElementById('friendRequestsPanel');
- if(friends)friends.style.display='block';
- if(requests)requests.style.display='block';
- loadFriends();
- loadFriendRequests();
- friends?.scrollIntoView({behavior:'smooth',block:'start'});
+ document.querySelector('.fb-layout').style.display='none';hideAppPages();
+ document.getElementById('friendsPage').style.display='block';
+ loadFriends();loadFriendRequests();window.scrollTo({top:0,behavior:'smooth'});
 }
 function goToSection(event,sectionId){
  if(event)event.preventDefault();
@@ -800,13 +796,13 @@ function goToSection(event,sectionId){
 }
 function openMessagesHome(event){
  if(event)event.preventDefault();
- const panel=document.getElementById('messagesCard');
- panel.style.display='block';
+ document.querySelector('.fb-layout').style.display='none';hideAppPages();
+ document.getElementById('messagesPage').style.display='block';
  if(!activeConversationUser){
   document.getElementById('conversationTitle').textContent='Messages';
   document.getElementById('messageList').textContent='Choose a friend and tap Message to open your private conversation.';
  }
- panel.scrollIntoView({behavior:'smooth',block:'start'});
+ window.scrollTo({top:0,behavior:'smooth'});
 }
 function openConversation(userId,displayName){
  activeConversationUser=userId;
