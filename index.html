@@ -6,16 +6,44 @@
 <title>FriendSpace</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-body{margin:0;font-family:Arial,sans-serif;background:#f0f4f8;color:#222}
-header{background:#1877f2;color:white;padding:18px;text-align:center;font-size:25px;font-weight:bold}
-main{max-width:600px;margin:auto;padding:15px}
-.card{background:white;padding:18px;margin:15px 0;border-radius:12px;box-shadow:0 2px 8px #ddd}
-input,textarea,button{width:100%;padding:12px;margin:8px 0;border-radius:8px;border:1px solid #ddd;box-sizing:border-box;font-size:16px}
-button{background:#1877f2;color:white;border:none;font-weight:bold;cursor:pointer}
-button.secondary{background:#555}
-.post{background:white;padding:15px;margin:15px 0;border-radius:12px}
-small{color:#777}
-#feed{margin-top:15px}
+:root{--fs-blue:#1877f2;--fs-blue-dark:#0866ff;--fs-bg:#f0f2f5;--fs-card:#fff;--fs-text:#1c1e21;--fs-muted:#65676b;--fs-border:#e4e6eb;--fs-shadow:0 1px 2px rgba(0,0,0,.12)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fs-bg);color:var(--fs-text);font-family:Arial,Helvetica,sans-serif;font-size:15px}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+a{color:var(--fs-blue)}
+header,.topbar,nav{background:#fff}
+header{position:sticky;top:0;z-index:20;box-shadow:var(--fs-shadow)}
+main,.container,.app,.wrapper{max-width:1280px;margin:0 auto;padding:18px}
+h1,h2,h3{color:var(--fs-text)}
+h1{font-size:26px}
+h2{font-size:20px}
+section,.card,.post,.profile,.message,.feed,.panel,.auth-box,.form-container{background:var(--fs-card);border:1px solid var(--fs-border);border-radius:12px;box-shadow:var(--fs-shadow);padding:16px;margin:0 0 16px}
+input,textarea,select{width:100%;border:1px solid #ccd0d5;border-radius:8px;padding:11px 12px;background:#fff;color:var(--fs-text);outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--fs-blue);box-shadow:0 0 0 2px rgba(24,119,242,.13)}
+button,.button,[type=submit]{border:0;border-radius:8px;background:var(--fs-blue);color:#fff;padding:10px 16px;font-weight:600}
+button:hover,.button:hover,[type=submit]:hover{background:var(--fs-blue-dark)}
+img{max-width:100%;border-radius:8px}
+.avatar{border-radius:50%;object-fit:cover}
+hr{border:0;border-top:1px solid var(--fs-border);margin:14px 0}
+small,.muted,.timestamp{color:var(--fs-muted)}
+.post p{line-height:1.5}
+nav a{padding:10px 12px;text-decoration:none;font-weight:600}
+nav a:hover{background:#f0f2f5;border-radius:8px}
+@media(min-width:1000px){
+ body{background:var(--fs-bg)}
+ main,.container,.app,.wrapper{display:grid;grid-template-columns:minmax(190px,240px) minmax(420px,1fr) minmax(190px,260px);gap:18px;align-items:start}
+ main>h1,.container>h1,.app>h1,.wrapper>h1{grid-column:1/-1}
+}
+@media(max-width:999px){
+ main,.container,.app,.wrapper{padding:12px}
+}
+@media(max-width:600px){
+ main,.container,.app,.wrapper{display:block;padding:10px}
+ section,.card,.post,.profile,.message,.feed,.panel,.auth-box,.form-container{border-radius:10px;padding:13px}
+ h1{font-size:23px}
+ button,.button,[type=submit]{max-width:100%}
+}
 </style>
 </head>
 <body>
