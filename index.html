@@ -727,9 +727,9 @@ async function loadViewedProfilePosts(userId){
  }
 }
 function messageViewedProfile(){
- if(!viewedProfileId||viewedProfileId===currentUser.id)return;
+ if(!currentUser||!viewedProfileId||viewedProfileId===currentUser.id)return;
  const userId=viewedProfileId;
- const name=document.getElementById('publicProfileName').textContent;
+ const name=document.getElementById('publicProfileName').textContent||'Vin App user';
  closeUserProfile();
  openConversation(userId,name);
 }
@@ -744,8 +744,9 @@ async function respondToNotificationFriendRequest(actorId,status){
 }
 function closeUserProfile(){
  const card=document.getElementById('publicProfileCard');
- card.style.display='none';
+ if(!card)return;
  card.style.cssText='';
+ card.style.setProperty('display','none','important');
  const inner=card.querySelector('.profile-inner');
  if(inner)inner.style.cssText='';
  document.body.style.overflow='';
@@ -756,6 +757,12 @@ async function loadNotifications(){
  if(!list||!currentUser)return;
  const {data,error}=await db.from('notifications').select('id,type,content,created_at,is_read,actor_id').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(25);
  if(error){list.textContent='Could not load notifications: '+error.message;console.log('Notifications error:',error);return;}
+ const requestActors=[...new Set((data||[]).filter(item=>item.type==='friend_request'&&item.actor_id).map(item=>item.actor_id))];
+ let requestStatuses={};
+ if(requestActors.length){
+  const {data:requests}=await db.from('friend_requests').select('sender_id,status').eq('recipient_id',currentUser.id).in('sender_id',requestActors);
+  for(const request of (requests||[]))requestStatuses[request.sender_id]=request.status;
+ }
  const unread=(data||[]).filter(item=>!item.is_read).length;
  const badge=document.getElementById('notificationBadge');
  if(badge)badge.textContent=unread?'('+unread+')':'';
@@ -777,14 +784,23 @@ async function loadNotifications(){
   if(item.type==='friend_request'&&item.actor_id){
    const actions=document.createElement('div');
    actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:9px';
-   const accept=document.createElement('button');
-   accept.type='button';accept.textContent='Accept';
-   accept.onclick=async(event)=>{event.stopPropagation();await respondToNotificationFriendRequest(item.actor_id,'accepted');};
-   const reject=document.createElement('button');
-   reject.type='button';reject.textContent='Reject';
-   reject.style.background='#65676b';
-   reject.onclick=async(event)=>{event.stopPropagation();await respondToNotificationFriendRequest(item.actor_id,'rejected');};
-   actions.append(accept,reject);copy.appendChild(actions);
+   const requestStatus=requestStatuses[item.actor_id];
+   if(requestStatus==='accepted'||requestStatus==='rejected'){
+    const status=document.createElement('strong');
+    status.textContent=requestStatus==='accepted'?'Friend request accepted':'Friend request rejected';
+    status.style.color=requestStatus==='accepted'?'#16803c':'#65676b';
+    actions.appendChild(status);
+   }else{
+    const accept=document.createElement('button');
+    accept.type='button';accept.textContent='Accept';
+    accept.onclick=async(event)=>{event.stopPropagation();await respondToNotificationFriendRequest(item.actor_id,'accepted');};
+    const reject=document.createElement('button');
+    reject.type='button';reject.textContent='Reject';
+    reject.style.background='#65676b';
+    reject.onclick=async(event)=>{event.stopPropagation();await respondToNotificationFriendRequest(item.actor_id,'rejected');};
+    actions.append(accept,reject);
+   }
+   copy.appendChild(actions);
   }
   row.append(dot,copy);
   row.onclick=async()=>{if(!item.is_read){await db.from('notifications').update({is_read:true}).eq('id',item.id).eq('user_id',currentUser.id);}if(item.type==='friend_request'){openFriendsHome();}else if(item.actor_id){openUserProfile(item.actor_id);}loadNotifications();};
