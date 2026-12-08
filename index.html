@@ -77,6 +77,7 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
 #searchResults .post{padding:10px;margin:9px 0;box-shadow:none}
 #searchResults button{margin:7px 6px 0 0;padding:8px 11px}
 #messagesCard{margin-top:12px}
+.public-profile-card{margin-top:16px}.profile-open{cursor:pointer}.profile-open:hover{color:var(--fs-blue);text-decoration:underline}.public-profile-avatar{width:104px;height:104px;border-radius:50%;object-fit:cover;background:#e4e6eb}.public-profile-head{display:flex;align-items:center;gap:16px;margin:12px 0}.public-profile-bio{white-space:pre-wrap;overflow-wrap:anywhere}
 #messageList{max-height:220px;overflow:auto;padding:8px 0}
 .message-item{padding:8px;margin:5px 0;background:#f0f2f5;border-radius:9px}
 .auth-card{max-width:440px;margin:45px auto!important}
@@ -167,6 +168,12 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
   <div class="card create-post-card"><h3>Create a post</h3><textarea id="postContent" placeholder="What's on your mind?" rows="3"></textarea><button onclick="createPost()">Post</button></div>
   <h2 class="feed-heading">News Feed</h2>
   <div id="feed">Loading posts...</div>
+  <section class="sidebar-card public-profile-card" id="publicProfileCard" style="display:none">
+    <button type="button" class="secondary" onclick="closeUserProfile()">← Back</button>
+    <div class="public-profile-head"><img id="publicProfileAvatar" class="public-profile-avatar" alt="Profile photo"><div><h2 id="publicProfileName"></h2><p class="muted" id="publicProfileUsername"></p></div></div>
+    <p class="public-profile-bio" id="publicProfileBio"></p>
+    <button type="button" id="publicProfileMessage" onclick="messageViewedProfile()">Message</button>
+  </section>
   <section class="sidebar-card chat-panel" id="messagesCard" style="display:none">
     <h3 id="conversationTitle">Private Messages</h3>
     <div id="messageList">Select a friend to start chatting.</div>
@@ -328,6 +335,12 @@ async function loadPosts(){
   author.className='post-author';
   const name=document.createElement('strong');
   name.textContent=profile?.full_name||profile?.username||'FriendSpace user';
+  name.classList.add('profile-open');
+  name.title='View profile';
+  name.onclick=()=>openUserProfile(post.user_id);
+  avatar.classList.add('profile-open');
+  avatar.title='View profile';
+  avatar.onclick=()=>openUserProfile(post.user_id);
   const date=document.createElement('small');
   date.textContent=new Date(post.created_at).toLocaleString();
   author.append(name,date);
@@ -410,6 +423,12 @@ async function addComment(postId,text){
   details.className='friend-details';
   const name=document.createElement('strong');
   name.textContent=person.full_name||person.username||'FriendSpace user';
+  name.classList.add('profile-open');
+  name.title='View profile';
+  name.onclick=()=>openUserProfile(person.id);
+  avatar.classList.add('profile-open');
+  avatar.title='View profile';
+  avatar.onclick=()=>openUserProfile(person.id);
   details.appendChild(name);
   const msg=document.createElement('button');
   msg.type='button';
@@ -455,6 +474,12 @@ async function searchUsers(){
   const name=document.createElement('strong');
   name.className='person-name';
   name.textContent=user.full_name || user.username;
+  name.classList.add('profile-open');
+  name.title='View profile';
+  name.onclick=()=>openUserProfile(user.id);
+  avatar.classList.add('profile-open');
+  avatar.title='View profile';
+  avatar.onclick=()=>openUserProfile(user.id);
 
   const button=document.createElement('button');
 
@@ -473,6 +498,34 @@ div.append(avatar,name,button,messageButton);
  
  results.appendChild(div);
  }
+}
+let viewedProfileId=null;
+async function openUserProfile(userId){
+ const card=document.getElementById('publicProfileCard');
+ card.style.display='block';
+ document.getElementById('publicProfileName').textContent='Loading profile...';
+ document.getElementById('publicProfileUsername').textContent='';
+ document.getElementById('publicProfileBio').textContent='';
+ document.getElementById('publicProfileAvatar').removeAttribute('src');
+ viewedProfileId=userId;
+ card.scrollIntoView({behavior:'smooth',block:'start'});
+ const {data,error}=await db.from('profiles').select('id,username,full_name,bio,avatar_url').eq('id',userId).maybeSingle();
+ if(error){document.getElementById('publicProfileName').textContent='Could not load this profile.';document.getElementById('publicProfileBio').textContent=error.message;return;}
+ if(!data){document.getElementById('publicProfileName').textContent='Profile not found';return;}
+ document.getElementById('publicProfileName').textContent=data.full_name||data.username||'FriendSpace user';
+ document.getElementById('publicProfileUsername').textContent=data.username?'@'+data.username:'';
+ document.getElementById('publicProfileBio').textContent=data.bio||'No bio added yet.';
+ if(data.avatar_url)document.getElementById('publicProfileAvatar').src=data.avatar_url;
+ document.getElementById('publicProfileMessage').style.display=userId===currentUser.id?'none':'inline-block';
+}
+function messageViewedProfile(){
+ if(!viewedProfileId||viewedProfileId===currentUser.id)return;
+ const name=document.getElementById('publicProfileName').textContent;
+ openConversation(viewedProfileId,name);
+}
+function closeUserProfile(){
+ document.getElementById('publicProfileCard').style.display='none';
+ viewedProfileId=null;
 }
 function goToSection(event,sectionId){
  if(event)event.preventDefault();
