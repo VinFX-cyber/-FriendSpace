@@ -126,7 +126,17 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
  .comment-area{flex-direction:column}
  .comment-area button{width:100%}
 }
-</style>
+.chat-panel{margin-top:16px;scroll-margin-top:90px}
+.chat-panel #messageList{min-height:45px}
+.chat-panel textarea{margin:10px 0}
+#friendsPanel{display:block}
+@media(max-width:700px){
+ .fb-left #friendsPanel{display:block}
+ .fb-left{order:0}
+ .fb-center{order:1}
+ .fb-right{order:2}
+ .chat-panel{width:100%}
+}</style>
 </head>
 <body>
 <header class="site-header">
@@ -157,10 +167,17 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
   <div class="card create-post-card"><h3>Create a post</h3><textarea id="postContent" placeholder="What's on your mind?" rows="3"></textarea><button onclick="createPost()">Post</button></div>
   <h2 class="feed-heading">News Feed</h2>
   <div id="feed">Loading posts...</div>
+  <section class="sidebar-card chat-panel" id="messagesCard" style="display:none">
+    <h3 id="conversationTitle">Private Messages</h3>
+    <div id="messageList">Select a friend to start chatting.</div>
+    <textarea id="privateMessageText" placeholder="Write a private message..." rows="3"></textarea>
+    <button onclick="sendPrivateMessage()">Send Message</button>
+    <button class="secondary" onclick="closeConversation()">Close Chat</button>
+  </section>
 </section>
 <aside class="fb-right">
   <section class="sidebar-card"><h3>Find Friends</h3><p class="muted">Search for people to connect with.</p><input type="text" id="searchUser" placeholder="Search username"><button onclick="searchUsers()">Search</button><div id="searchResults"></div></section>
-  <section class="sidebar-card" id="profilePanel"><h3>My Profile</h3><input type="text" id="fullName" placeholder="Your full name"><textarea id="bio" placeholder="Write your bio"></textarea><button onclick="updateProfile()">Save Profile</button><h4>Profile photo</h4><input type="file" id="avatarFile" accept="image/*"><button onclick="uploadAvatar()">Upload Photo</button><img id="avatarPreview" width="100" style="border-radius:50%;display:none;"><div id="messagesCard" style="display:none"><hr><h3 id="conversationTitle">Private Messages</h3><div id="messageList">Select a friend to start chatting.</div><textarea id="privateMessageText" placeholder="Write a private message..." rows="3"></textarea><button onclick="sendPrivateMessage()">Send Message</button><button class="secondary" onclick="closeConversation()">Close Chat</button></div></section>
+  <section class="sidebar-card" id="profilePanel"><h3>My Profile</h3><input type="text" id="fullName" placeholder="Your full name"><textarea id="bio" placeholder="Write your bio"></textarea><button onclick="updateProfile()">Save Profile</button><h4>Profile photo</h4><input type="file" id="avatarFile" accept="image/*"><button onclick="uploadAvatar()">Upload Photo</button><img id="avatarPreview" width="100" style="border-radius:50%;display:none;"></section>
   <section class="sidebar-card"><h3>FriendSpace</h3><p class="muted">A place to share moments and stay connected.</p></section>
 </aside>
 </div>
@@ -459,9 +476,11 @@ div.append(avatar,name,button,messageButton);
 }
 function openConversation(userId,displayName){
  activeConversationUser=userId;
- document.getElementById('messagesCard').style.display='block';
+ const panel=document.getElementById('messagesCard');
+ panel.style.display='block';
  document.getElementById('conversationTitle').textContent='Chat with '+displayName;
  loadPrivateMessages();
+ panel.scrollIntoView({behavior:'smooth',block:'start'});
 }
  async function loadPrivateMessages(){
  if(!currentUser||!activeConversationUser)return;
@@ -490,6 +509,7 @@ function openConversation(userId,displayName){
  function closeConversation(){
  activeConversationUser=null;
  document.getElementById('messagesCard').style.display='none';
+ document.getElementById('privateMessageText').value='';
 }
 
 async function followUser(userId){
