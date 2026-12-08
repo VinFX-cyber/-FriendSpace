@@ -82,13 +82,57 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
 .auth-card{max-width:440px;margin:45px auto!important}
 @media(max-width:1050px){.fb-layout{grid-template-columns:205px minmax(0,1fr)}.fb-right{position:static;grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px;max-height:none}.fb-right .sidebar-card{margin:0}}
 @media(max-width:700px){.site-header{height:auto;min-height:58px;padding:10px 14px;gap:10px;flex-wrap:wrap}.brand{font-size:22px}.header-search{display:none}.header-links{margin-left:auto;gap:12px;font-size:13px}main{padding:10px!important}.fb-layout{display:flex;flex-direction:column;gap:12px}.fb-left,.fb-center,.fb-right{position:static;width:100%;max-height:none}.fb-left{order:0}.fb-center{order:1}.fb-right{order:2;display:block}.side-nav{display:flex;overflow:auto;padding:4px 0 10px}.side-nav a{white-space:nowrap;padding:9px}.fb-left #friendsPanel{display:none}.welcome-row h2{font-size:18px}.auth-card{margin:20px auto!important}}
+
+/* Refined social-network layout and feed components */
+.site-header{border-bottom:1px solid #dddfe2;padding-left:max(14px,calc((100% - 1440px)/2));padding-right:max(14px,calc((100% - 1440px)/2))}
+.header-links a{display:flex;align-items:center;justify-content:center;min-width:78px;height:48px;padding:0 12px;color:#606770;text-decoration:none;border-radius:9px}
+.header-links a:hover,.header-links a:focus{background:#f0f2f5;color:var(--fs-blue)}
+.sidebar-card{overflow:hidden}
+.side-nav a span{font-size:15px}
+.friend-entry{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #edf0f2}
+.friend-entry:last-child{border-bottom:0}
+.friend-avatar,.person-avatar,.post-avatar{width:40px;height:40px;flex:0 0 40px;border-radius:50%;object-fit:cover;background:#e4e6eb}
+.friend-entry .friend-details{min-width:0;flex:1}
+.friend-entry .friend-details strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.friend-entry button{padding:7px 10px;font-size:12px}
+.post{padding:16px;margin-bottom:14px;border-radius:12px}
+.post-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.post-author{display:flex;flex-direction:column;gap:3px;min-width:0}
+.post-author strong{font-size:15px}
+.post-author small{font-size:12px}
+.post-content{margin:12px 0 16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.post-actions{display:flex;gap:8px;border-top:1px solid #e4e6eb;padding-top:10px;margin-top:10px}
+.post-actions button{background:transparent;color:#606770;flex:1;padding:9px 6px}
+.post-actions button:hover{background:#f0f2f5;color:var(--fs-blue)}
+.comment-area{display:flex;gap:8px;margin-top:10px}
+.comment-area input{min-width:0}
+.comment-area button{white-space:nowrap}
+.comment-list{margin-top:10px}
+.comment-list p{background:#f0f2f5;border-radius:12px;padding:9px 12px;margin:6px 0;font-size:14px}
+#searchResults .person-result{display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid #edf0f2}
+#searchResults .person-result:last-child{border-bottom:0}
+#searchResults .person-name{min-width:0;flex:1;font-weight:700;overflow-wrap:anywhere}
+#searchResults button{margin:0 0 0 4px}
+.create-post-card textarea{resize:vertical;min-height:78px}
+.fb-right .sidebar-card p{line-height:1.45}
+@media(max-width:700px){
+ .site-header{position:sticky;top:0;z-index:30;background:#fff}
+ .header-links{width:100%;justify-content:space-around;margin:0}
+ .header-links a{height:38px;min-width:0;flex:1}
+ .fb-left .profile-shortcut{display:none}
+ .fb-left .side-nav{background:#fff;border:1px solid #e4e6eb;border-radius:10px}
+ .fb-right .sidebar-card{margin-bottom:12px}
+ .post-actions button{font-size:13px}
+ .comment-area{flex-direction:column}
+ .comment-area button{width:100%}
+}
 </style>
 </head>
 <body>
 <header class="site-header">
   <a class="brand" href="#">🌎 FriendSpace</a>
   <div class="header-search">Connect with friends and the world</div>
-  <div class="header-links"><span>🏠 Home</span><span>👥 Friends</span><span>💬 Messages</span></div>
+  <nav class="header-links"><a href="#feed">🏠 Home</a><a href="#friendsPanel">👥 Friends</a><a href="#messagesCard">💬 Messages</a></nav>
 </header>
 <main>
 <div class="card auth-card" id="auth">
@@ -248,47 +292,61 @@ async function createPost(){
 async function loadPosts(){
  const {data,error}=await db.from('posts').select('*').order('created_at',{ascending:false});
  if(error){document.getElementById('feed').textContent=error.message;return;}
-
  const feed=document.getElementById('feed');
  feed.innerHTML='';
-
+ if(!data||!data.length){feed.textContent='No posts yet. Share the first update with your friends!';return;}
  for(const post of data){
-  const {data:profile}=await db.from('profiles').select('username').eq('id',post.user_id).maybeSingle();
+  const {data:profile}=await db.from('profiles').select('username,full_name,avatar_url').eq('id',post.user_id).maybeSingle();
   const {data:likes}=await db.from('likes').select('id').eq('post_id',post.id);
   const {data:comments}=await db.from('comments').select('*').eq('post_id',post.id).order('created_at',{ascending:true});
-
-  const div=document.createElement('div');
+  const div=document.createElement('article');
   div.className='post';
-
+  const head=document.createElement('div');
+  head.className='post-head';
+  const avatar=document.createElement('img');
+  avatar.className='post-avatar';
+  avatar.alt='';
+  if(profile?.avatar_url)avatar.src=profile.avatar_url;
+  const author=document.createElement('div');
+  author.className='post-author';
   const name=document.createElement('strong');
-  name.textContent=profile?.username || 'FriendSpace user';
-
-  const content=document.createElement('p');
-  content.textContent=post.content;
-
+  name.textContent=profile?.full_name||profile?.username||'FriendSpace user';
   const date=document.createElement('small');
   date.textContent=new Date(post.created_at).toLocaleString();
-
+  author.append(name,date);
+  head.append(avatar,author);
+  const content=document.createElement('p');
+  content.className='post-content';
+  content.textContent=post.content;
+  const actions=document.createElement('div');
+  actions.className='post-actions';
   const likeButton=document.createElement('button');
-  likeButton.textContent="❤️ Like ("+(likes?.length || 0)+")";
+  likeButton.type='button';
+  likeButton.textContent='👍 Like · '+(likes?.length||0);
   likeButton.onclick=()=>toggleLike(post.id);
-
+  const commentLabel=document.createElement('button');
+  commentLabel.type='button';
+  commentLabel.textContent='💬 Comment';
+  commentLabel.onclick=()=>commentBox.focus();
+  actions.append(likeButton,commentLabel);
+  const commentArea=document.createElement('div');
+  commentArea.className='comment-area';
   const commentBox=document.createElement('input');
-  commentBox.placeholder="Write a comment...";
-
+  commentBox.placeholder='Write a comment...';
   const commentButton=document.createElement('button');
-  commentButton.textContent="Comment";
+  commentButton.type='button';
+  commentButton.textContent='Send';
   commentButton.onclick=()=>addComment(post.id,commentBox.value);
-
+  commentArea.append(commentBox,commentButton);
   const commentList=document.createElement('div');
-  for(const comment of (comments || [])){
-   const {data:commentProfile}=await db.from('profiles').select('username').eq('id',comment.user_id).maybeSingle();
+  commentList.className='comment-list';
+  for(const comment of (comments||[])){
+   const {data:commentProfile}=await db.from('profiles').select('username,full_name').eq('id',comment.user_id).maybeSingle();
    const p=document.createElement('p');
-   p.textContent=(commentProfile?.username || 'User')+": "+comment.content;
+   p.textContent=(commentProfile?.full_name||commentProfile?.username||'User')+': '+comment.content;
    commentList.appendChild(p);
   }
-
-  div.append(name,content,date,likeButton,commentBox,commentButton,commentList);
+  div.append(head,content,actions,commentArea,commentList);
   feed.appendChild(div);
  }
 }
@@ -323,11 +381,24 @@ async function addComment(postId,text){
  if(!data||!data.length){list.textContent='Search for people and follow them to build your friends list.';return;}
  list.innerHTML='';
  for(const follow of data){
-  const {data:person}=await db.from('profiles').select('id,username,full_name').eq('id',follow.following_id).maybeSingle();
+  const {data:person}=await db.from('profiles').select('id,username,full_name,avatar_url').eq('id',follow.following_id).maybeSingle();
   if(!person)continue;
   const entry=document.createElement('div');
   entry.className='friend-entry';
-  entry.textContent=person.full_name||person.username||'FriendSpace user';
+  const avatar=document.createElement('img');
+  avatar.className='friend-avatar';
+  avatar.alt='';
+  if(person.avatar_url)avatar.src=person.avatar_url;
+  const details=document.createElement('div');
+  details.className='friend-details';
+  const name=document.createElement('strong');
+  name.textContent=person.full_name||person.username||'FriendSpace user';
+  details.appendChild(name);
+  const msg=document.createElement('button');
+  msg.type='button';
+  msg.textContent='Message';
+  msg.onclick=()=>openConversation(person.id,person.full_name||person.username||'Friend');
+  entry.append(avatar,details,msg);
   list.appendChild(entry);
  }
  if(!list.children.length)list.textContent='Your friends will appear here.';
@@ -343,7 +414,7 @@ async function searchUsers(){
  }
 
  const {data,error}=await db.from('profiles')
-  .select('id,username,full_name')
+  .select('id,username,full_name,avatar_url')
   .ilike('username','%'+term+'%')
   .neq('id',currentUser.id);
   
@@ -359,9 +430,13 @@ async function searchUsers(){
 
  for(const user of data){
   const div=document.createElement('div');
-  div.className='post';
-
+  div.className='person-result';
+  const avatar=document.createElement('img');
+  avatar.className='person-avatar';
+  avatar.alt='';
+  if(user.avatar_url)avatar.src=user.avatar_url;
   const name=document.createElement('strong');
+  name.className='person-name';
   name.textContent=user.full_name || user.username;
 
   const button=document.createElement('button');
@@ -377,7 +452,7 @@ button.onclick=()=>followUser(user.id);
   const messageButton=document.createElement('button');
 messageButton.textContent='Message';
 messageButton.onclick=()=>openConversation(user.id,user.full_name || user.username);
-div.append(name,button,messageButton);
+div.append(avatar,name,button,messageButton);
  
  results.appendChild(div);
  }
@@ -490,6 +565,8 @@ async function uploadAvatar(){
  const preview=document.getElementById('avatarPreview');
  preview.src=avatarUrl;
  preview.style.display='block';
+ const sideAvatar=document.getElementById('sidebarAvatar');
+ if(sideAvatar)sideAvatar.src=avatarUrl;
 
  alert("Profile photo uploaded successfully!");
 }
