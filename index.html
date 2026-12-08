@@ -44,12 +44,54 @@ nav a:hover{background:#f0f2f5;border-radius:8px}
  h1{font-size:23px}
  button,.button,[type=submit]{max-width:100%}
 }
+
+/* Facebook-inspired FriendSpace page layout */
+.site-header{height:62px;display:flex;align-items:center;gap:28px;padding:0 max(18px,calc((100% - 1440px)/2));}
+.brand{font-size:25px;font-weight:800;color:var(--fs-blue);text-decoration:none;white-space:nowrap}
+.header-search{background:#f0f2f5;border-radius:22px;padding:11px 18px;color:#65676b;flex:1;max-width:390px}
+.header-links{display:flex;gap:22px;color:#606770;font-weight:700}
+.header-links span{white-space:nowrap}
+main{max-width:1440px!important;display:block!important;padding:20px!important}
+.fb-layout{display:grid;grid-template-columns:245px minmax(420px,1fr) 285px;gap:22px;align-items:start}
+.fb-left,.fb-right{position:sticky;top:82px;max-height:calc(100vh - 95px);overflow:auto}
+.sidebar-card{background:#fff;border:1px solid #e4e6eb;border-radius:12px;padding:15px;margin-bottom:15px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.sidebar-card h3{font-size:17px;margin:0 0 13px}
+.profile-shortcut{display:flex;align-items:center;gap:11px}
+.sidebar-avatar{width:42px;height:42px;border-radius:50%;background:#e4e6eb;object-fit:cover}
+.profile-shortcut small{display:block;margin-top:4px}
+.side-nav{padding:8px 0 14px}
+.side-nav a{display:flex;align-items:center;gap:12px;padding:12px;border-radius:9px;color:#303338;text-decoration:none;font-weight:700}
+.side-nav a:hover{background:#e4e6eb}
+.fb-center{min-width:0}
+.welcome-row{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}
+.welcome-row h2{margin:0}
+.create-post-card{margin-bottom:20px}
+.create-post-card h3{margin-top:0}
+.create-post-card button{margin-top:10px;min-width:100px}
+.feed-heading{margin:18px 0 12px}
+#feed .post{margin-bottom:15px}
+#friendsList .friend-entry{padding:9px 0;border-bottom:1px solid #edf0f2;font-weight:600}
+#friendsList .friend-entry:last-child{border-bottom:0}
+.fb-right input,.fb-right textarea{margin-bottom:9px}
+.fb-right button{margin-bottom:10px}
+#searchResults .post{padding:10px;margin:9px 0;box-shadow:none}
+#searchResults button{margin:7px 6px 0 0;padding:8px 11px}
+#messagesCard{margin-top:12px}
+#messageList{max-height:220px;overflow:auto;padding:8px 0}
+.message-item{padding:8px;margin:5px 0;background:#f0f2f5;border-radius:9px}
+.auth-card{max-width:440px;margin:45px auto!important}
+@media(max-width:1050px){.fb-layout{grid-template-columns:205px minmax(0,1fr)}.fb-right{position:static;grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px;max-height:none}.fb-right .sidebar-card{margin:0}}
+@media(max-width:700px){.site-header{height:auto;min-height:58px;padding:10px 14px;gap:10px;flex-wrap:wrap}.brand{font-size:22px}.header-search{display:none}.header-links{margin-left:auto;gap:12px;font-size:13px}main{padding:10px!important}.fb-layout{display:flex;flex-direction:column;gap:12px}.fb-left,.fb-center,.fb-right{position:static;width:100%;max-height:none}.fb-left{order:0}.fb-center{order:1}.fb-right{order:2;display:block}.side-nav{display:flex;overflow:auto;padding:4px 0 10px}.side-nav a{white-space:nowrap;padding:9px}.fb-left #friendsPanel{display:none}.welcome-row h2{font-size:18px}.auth-card{margin:20px auto!important}}
 </style>
 </head>
 <body>
-<header>🌎 FriendSpace</header>
+<header class="site-header">
+  <a class="brand" href="#">🌎 FriendSpace</a>
+  <div class="header-search">Connect with friends and the world</div>
+  <div class="header-links"><span>🏠 Home</span><span>👥 Friends</span><span>💬 Messages</span></div>
+</header>
 <main>
-<div class="card" id="auth">
+<div class="card auth-card" id="auth">
 <h2>Welcome to FriendSpace</h2>
 <input id="username" placeholder="Username (for sign up)">
 <input id="email" type="email" placeholder="Email address">
@@ -60,33 +102,24 @@ nav a:hover{background:#f0f2f5;border-radius:8px}
 </div>
 
 <div id="app" style="display:none">
-<div class="card">
-<h2 id="welcome"></h2>
-<button class="secondary" onclick="logout()">Log Out</button>
-<h3>My Profile Photo</h3><input type="text" id="fullName" placeholder="Your full name"><h3>Find Friends</h3>
-<input type="text" id="searchUser" placeholder="Search username">
-<button onclick="searchUsers()">Search</button>
-<div id="searchResults"></div>
-<div class="card" id="messagesCard" style="display:none">
-<h3 id="conversationTitle">Private Messages</h3>
-<div id="messageList">Select a friend to start chatting.</div>
-<textarea id="privateMessageText" placeholder="Write a private message..." rows="3"></textarea>
-<button onclick="sendPrivateMessage()">Send Message</button>
-<button onclick="closeConversation()">Close Chat</button>
+<div class="fb-layout">
+<aside class="fb-left">
+  <div class="sidebar-card profile-shortcut"><img id="sidebarAvatar" class="sidebar-avatar" alt=""><div><strong id="sidebarName">My profile</strong><small>Welcome to FriendSpace</small></div></div>
+  <nav class="side-nav"><a href="#feed">📰 <span>News Feed</span></a><a href="#friendsPanel">👥 <span>Friends</span></a><a href="#messagesCard">💬 <span>Messages</span></a><a href="#profilePanel">👤 <span>My Profile</span></a></nav>
+  <section class="sidebar-card" id="friendsPanel"><h3>Friends</h3><div id="friendsList">People you follow will appear here.</div></section>
+</aside>
+<section class="fb-center">
+  <div class="welcome-row"><h2 id="welcome"></h2><button class="secondary" onclick="logout()">Log Out</button></div>
+  <div class="card create-post-card"><h3>Create a post</h3><textarea id="postContent" placeholder="What's on your mind?" rows="3"></textarea><button onclick="createPost()">Post</button></div>
+  <h2 class="feed-heading">News Feed</h2>
+  <div id="feed">Loading posts...</div>
+</section>
+<aside class="fb-right">
+  <section class="sidebar-card"><h3>Find Friends</h3><p class="muted">Search for people to connect with.</p><input type="text" id="searchUser" placeholder="Search username"><button onclick="searchUsers()">Search</button><div id="searchResults"></div></section>
+  <section class="sidebar-card" id="profilePanel"><h3>My Profile</h3><input type="text" id="fullName" placeholder="Your full name"><textarea id="bio" placeholder="Write your bio"></textarea><button onclick="updateProfile()">Save Profile</button><h4>Profile photo</h4><input type="file" id="avatarFile" accept="image/*"><button onclick="uploadAvatar()">Upload Photo</button><img id="avatarPreview" width="100" style="border-radius:50%;display:none;"><div id="messagesCard" style="display:none"><hr><h3 id="conversationTitle">Private Messages</h3><div id="messageList">Select a friend to start chatting.</div><textarea id="privateMessageText" placeholder="Write a private message..." rows="3"></textarea><button onclick="sendPrivateMessage()">Send Message</button><button class="secondary" onclick="closeConversation()">Close Chat</button></div></section>
+  <section class="sidebar-card"><h3>FriendSpace</h3><p class="muted">A place to share moments and stay connected.</p></section>
+</aside>
 </div>
-<textarea id="bio" placeholder="Write your bio"></textarea>
-<button onclick="updateProfile()">Save Profile</button>
-<input type="file" id="avatarFile" accept="image/*">
-<button onclick="uploadAvatar()">Upload Profile Photo</button>
-<img id="avatarPreview" width="120" style="border-radius:50%;display:none;">
-</div>
-<div class="card">
-<h3>Create a post</h3>
-<textarea id="postContent" placeholder="What's on your mind?" rows="4"></textarea>
-<button onclick="createPost()">Post</button>
-</div>
-<h2>Community Feed</h2>
-<div id="feed">Loading posts...</div>
 </div>
 </main>
 <script>
@@ -184,6 +217,8 @@ async function loadAvatar(){
  if(data && data.avatar_url){
   preview.src=data.avatar_url;
   preview.style.display='block';
+  const side=document.getElementById('sidebarAvatar');
+  if(side){side.src=data.avatar_url;}
  }
 }
  function showApp(user){
@@ -191,9 +226,11 @@ async function loadAvatar(){
  document.getElementById('auth').style.display='none';
  document.getElementById('app').style.display='block';
  document.getElementById('welcome').textContent="Welcome to FriendSpace!";
+ document.getElementById('sidebarName').textContent=user.user_metadata?.username || user.email?.split('@')[0] || 'My profile';
  loadAvatar();
  loadPosts();
  loadProfile();
+ loadFriends();
 }
 function message(text){
  document.getElementById('message').textContent=text;
@@ -278,7 +315,24 @@ async function addComment(postId,text){
 
  loadPosts();
 }
- async function searchUsers(){
+ async function loadFriends(){
+ const list=document.getElementById('friendsList');
+ if(!list||!currentUser)return;
+ const {data,error}=await db.from('follows').select('following_id').eq('follower_id',currentUser.id);
+ if(error){list.textContent='Could not load friends right now.';return;}
+ if(!data||!data.length){list.textContent='Search for people and follow them to build your friends list.';return;}
+ list.innerHTML='';
+ for(const follow of data){
+  const {data:person}=await db.from('profiles').select('id,username,full_name').eq('id',follow.following_id).maybeSingle();
+  if(!person)continue;
+  const entry=document.createElement('div');
+  entry.className='friend-entry';
+  entry.textContent=person.full_name||person.username||'FriendSpace user';
+  list.appendChild(entry);
+ }
+ if(!list.children.length)list.textContent='Your friends will appear here.';
+}
+async function searchUsers(){
  const term=document.getElementById('searchUser').value.trim();
  const results=document.getElementById('searchResults');
  results.innerHTML='';
@@ -403,6 +457,7 @@ async function followUser(userId){
  }
 
  searchUsers();
+ loadFriends();
 }
 
 async function uploadAvatar(){
