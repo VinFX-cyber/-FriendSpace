@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FriendSpace</title>
+<title>Vin App</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--fs-blue:#1877f2;--fs-blue-dark:#0866ff;--fs-bg:#f0f2f5;--fs-card:#fff;--fs-text:#1c1e21;--fs-muted:#65676b;--fs-border:#e4e6eb;--fs-shadow:0 1px 2px rgba(0,0,0,.12)}
@@ -45,7 +45,7 @@ nav a:hover{background:#f0f2f5;border-radius:8px}
  button,.button,[type=submit]{max-width:100%}
 }
 
-/* Facebook-inspired FriendSpace page layout */
+/* Facebook-inspired Vin App page layout */
 .site-header{height:62px;display:flex;align-items:center;gap:28px;padding:0 max(18px,calc((100% - 1440px)/2));}
 .brand{font-size:25px;font-weight:800;color:var(--fs-blue);text-decoration:none;white-space:nowrap}
 .header-search{background:#f0f2f5;border-radius:22px;padding:11px 18px;color:#65676b;flex:1;max-width:390px}
@@ -141,13 +141,13 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
 </head>
 <body>
 <header class="site-header">
-  <a class="brand" href="#">🌎 FriendSpace</a>
+  <a class="brand" href="#">🌎 Vin App</a>
   <div class="header-search">Connect with friends and the world</div>
   <nav class="header-links"><a href="#feed" onclick="goToSection(event,'feed')">🏠 Home</a><a href="#friendsPanel" onclick="goToSection(event,'friendsPanel')">👥 Friends</a><a href="#messagesCard" onclick="openMessagesHome(event)">💬 Messages</a><a href="#notificationsCard" onclick="openNotifications(event)">🔔 <span id="notificationBadge"></span></a></nav>
 </header>
 <main>
 <div class="card auth-card" id="auth">
-<h2>Welcome to FriendSpace</h2>
+<h2>Welcome to Vin App</h2>
 <input id="username" placeholder="Username (for sign up)">
 <input id="email" type="email" placeholder="Email address">
 <input id="password" type="password" placeholder="Password">
@@ -159,7 +159,7 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
 <div id="app" style="display:none">
 <div class="fb-layout">
 <aside class="fb-left">
-  <div class="sidebar-card profile-shortcut"><img id="sidebarAvatar" class="sidebar-avatar" alt=""><div><strong id="sidebarName">My profile</strong><small>Welcome to FriendSpace</small></div></div>
+  <div class="sidebar-card profile-shortcut"><img id="sidebarAvatar" class="sidebar-avatar" alt=""><div><strong id="sidebarName">My profile</strong><small>Welcome to Vin App</small></div></div>
   <nav class="side-nav"><a href="#feed" onclick="goToSection(event,'feed')">📰 <span>News Feed</span></a><a href="#friendsPanel" onclick="goToSection(event,'friendsPanel')">👥 <span>Friends</span></a><a href="#messagesCard" onclick="openMessagesHome(event)">💬 <span>Messages</span></a><a href="#profilePanel" onclick="goToSection(event,'profilePanel')">👤 <span>My Profile</span></a></nav>
   <section class="sidebar-card" id="friendsPanel"><h3>Friends</h3><div id="friendsList">People you follow will appear here.</div></section>
 </aside>
@@ -171,7 +171,7 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
   <div id="feed">Loading posts...</div>
   <section class="public-profile-card" id="publicProfileCard" style="display:none">
     <div class="profile-inner">
-      <button type="button" class="secondary" onclick="closeUserProfile()">← Back to FriendSpace</button>
+      <button type="button" class="secondary" onclick="closeUserProfile()">← Back to Vin App</button>
       <div class="public-profile-cover"></div>
       <div class="public-profile-head"><img id="publicProfileAvatar" class="public-profile-avatar" alt="Profile photo"><div><h1 id="publicProfileName"></h1><p class="muted" id="publicProfileUsername"></p></div></div>
       <hr>
@@ -194,7 +194,7 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
 <aside class="fb-right">
   <section class="sidebar-card"><h3>Find Friends</h3><p class="muted">Search for people to connect with.</p><input type="text" id="searchUser" placeholder="Search username"><button onclick="searchUsers()">Search</button><div id="searchResults"></div></section>
   <section class="sidebar-card" id="profilePanel"><h3>My Profile</h3><input type="text" id="fullName" placeholder="Your full name"><textarea id="bio" placeholder="Write your bio"></textarea><button onclick="updateProfile()">Save Profile</button><h4>Profile photo</h4><input type="file" id="avatarFile" accept="image/*"><button onclick="uploadAvatar()">Upload Photo</button><img id="avatarPreview" width="100" style="border-radius:50%;display:none;"></section>
-  <section class="sidebar-card"><h3>FriendSpace</h3><p class="muted">A place to share moments and stay connected.</p></section>
+  <section class="sidebar-card"><h3>Vin App</h3><p class="muted">A place to share moments and stay connected.</p></section>
 </aside>
 </div>
 </div>
@@ -302,7 +302,7 @@ async function loadAvatar(){
  currentUser=user;
  document.getElementById('auth').style.display='none';
  document.getElementById('app').style.display='block';
- document.getElementById('welcome').textContent="Welcome to FriendSpace!";
+ document.getElementById('welcome').textContent="Welcome to Vin App!";
  document.getElementById('sidebarName').textContent=user.user_metadata?.username || user.email?.split('@')[0] || 'My profile';
  loadAvatar();
  loadPosts();
@@ -359,7 +359,7 @@ async function loadPosts(){
   const author=document.createElement('div');
   author.className='post-author';
   const name=document.createElement('strong');
-  name.textContent=profile?.full_name||profile?.username||'FriendSpace user';
+  name.textContent=profile?.full_name||profile?.username||'Vin App user';
   name.classList.add('profile-open');
   name.title='View profile';
   name.onclick=()=>openUserProfile(post.user_id);
@@ -463,7 +463,7 @@ async function addComment(postId,text){
   const details=document.createElement('div');
   details.className='friend-details';
   const name=document.createElement('strong');
-  name.textContent=person.full_name||person.username||'FriendSpace user';
+  name.textContent=person.full_name||person.username||'Vin App user';
   name.classList.add('profile-open');
   name.title='View profile';
   details.appendChild(name);
@@ -539,7 +539,7 @@ div.append(avatar,name,button,messageButton);
 let viewedProfileId=null;
 async function openUserProfile(userId){
  const card=document.getElementById('publicProfileCard');
- if(!card){alert('Profile page is missing. Please refresh FriendSpace.');return;}
+ if(!card){alert('Profile page is missing. Please refresh Vin App.');return;}
  if(card.parentElement!==document.body)document.body.appendChild(card);
  card.style.cssText='display:block!important;position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;overflow-y:auto!important;z-index:99999!important;margin:0!important;padding:16px!important;border:0!important;border-radius:0!important;background:#f0f2f5!important;box-shadow:none!important;';
  const inner=card.querySelector('.profile-inner');
@@ -553,7 +553,7 @@ async function openUserProfile(userId){
  const {data,error}=await db.from('profiles').select('id,username,full_name,bio,avatar_url').eq('id',userId).maybeSingle();
  if(error){document.getElementById('publicProfileName').textContent='Could not load this profile.';document.getElementById('publicProfileBio').textContent=error.message;return;}
  if(!data){document.getElementById('publicProfileName').textContent='Profile not found';return;}
- document.getElementById('publicProfileName').textContent=data.full_name||data.username||'FriendSpace user';
+ document.getElementById('publicProfileName').textContent=data.full_name||data.username||'Vin App user';
  document.getElementById('publicProfileUsername').textContent=data.username?'@'+data.username:'';
  document.getElementById('publicProfileBio').textContent=data.bio||'No bio added yet.';
  if(data.avatar_url)document.getElementById('publicProfileAvatar').src=data.avatar_url;
