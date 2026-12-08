@@ -129,7 +129,7 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
 .chat-panel{margin-top:16px;scroll-margin-top:90px}
 .chat-panel #messageList{min-height:45px}
 .chat-panel textarea{margin:10px 0}
-#friendsPanel{display:block}
+#friendsPanel{display:block;scroll-margin-top:85px}#feed,#profilePanel,#messagesCard{scroll-margin-top:85px}
 @media(max-width:700px){
  .fb-left #friendsPanel{display:block}
  .fb-left{order:0}
@@ -142,7 +142,7 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
 <header class="site-header">
   <a class="brand" href="#">🌎 FriendSpace</a>
   <div class="header-search">Connect with friends and the world</div>
-  <nav class="header-links"><a href="#feed">🏠 Home</a><a href="#friendsPanel">👥 Friends</a><a href="#messagesCard">💬 Messages</a></nav>
+  <nav class="header-links"><a href="#feed" onclick="goToSection(event,'feed')">🏠 Home</a><a href="#friendsPanel" onclick="goToSection(event,'friendsPanel')">👥 Friends</a><a href="#messagesCard" onclick="openMessagesHome(event)">💬 Messages</a></nav>
 </header>
 <main>
 <div class="card auth-card" id="auth">
@@ -159,7 +159,7 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
 <div class="fb-layout">
 <aside class="fb-left">
   <div class="sidebar-card profile-shortcut"><img id="sidebarAvatar" class="sidebar-avatar" alt=""><div><strong id="sidebarName">My profile</strong><small>Welcome to FriendSpace</small></div></div>
-  <nav class="side-nav"><a href="#feed">📰 <span>News Feed</span></a><a href="#friendsPanel">👥 <span>Friends</span></a><a href="#messagesCard">💬 <span>Messages</span></a><a href="#profilePanel">👤 <span>My Profile</span></a></nav>
+  <nav class="side-nav"><a href="#feed" onclick="goToSection(event,'feed')">📰 <span>News Feed</span></a><a href="#friendsPanel" onclick="goToSection(event,'friendsPanel')">👥 <span>Friends</span></a><a href="#messagesCard" onclick="openMessagesHome(event)">💬 <span>Messages</span></a><a href="#profilePanel" onclick="goToSection(event,'profilePanel')">👤 <span>My Profile</span></a></nav>
   <section class="sidebar-card" id="friendsPanel"><h3>Friends</h3><div id="friendsList">People you follow will appear here.</div></section>
 </aside>
 <section class="fb-center">
@@ -473,6 +473,22 @@ div.append(avatar,name,button,messageButton);
  
  results.appendChild(div);
  }
+}
+function goToSection(event,sectionId){
+ if(event)event.preventDefault();
+ const target=document.getElementById(sectionId);
+ if(!target)return;
+ target.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function openMessagesHome(event){
+ if(event)event.preventDefault();
+ const panel=document.getElementById('messagesCard');
+ panel.style.display='block';
+ if(!activeConversationUser){
+  document.getElementById('conversationTitle').textContent='Messages';
+  document.getElementById('messageList').textContent='Choose a friend and tap Message to open your private conversation.';
+ }
+ panel.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function openConversation(userId,displayName){
  activeConversationUser=userId;
