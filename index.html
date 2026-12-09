@@ -239,10 +239,7 @@ body.vin-dark .composer-top textarea{background:#3a3b3c;color:#e4e6eb}
 </aside>
 <section class="fb-center">
   <div class="welcome-row"><h2 id="welcome"></h2></div>
-  <section class="stories-strip" aria-label="Stories">
-    <button type="button" class="story-tile create-story" onclick="openFeaturePage('Stories')"><span class="story-plus">＋</span><strong>Create story</strong></button>
-    <button type="button" class="story-tile story-placeholder" onclick="openFriendsHome()"><span class="story-art">👥</span><strong>Find friends</strong></button>
-  </section>
+  <section class="stories-strip" id="storiesStrip" aria-label="Stories"><button type="button" class="story-tile create-story" onclick="openFeaturePage('Stories')"><span class="story-plus">＋</span><strong>Create story</strong></button><button type="button" class="story-tile story-placeholder" onclick="openFriendsHome()"><span class="story-art">👥</span><strong>Find friends</strong></button></section>
   <div class="card create-post-card">
     <div class="composer-top"><img id="composerAvatar" class="avatar" alt="" src=""><textarea id="postContent" placeholder="What's on your mind?" rows="2"></textarea></div>
     <div class="composer-tools"><label for="postMedia">🖼️ Photo / Video</label><span class="muted">Up to 50 MB</span></div>
@@ -458,6 +455,7 @@ async function loadAvatar(){
  restoreVinPreferences();
  loadAvatar();
  loadPosts();
+ loadStories();
  loadProfile();
  loadFriends();
  loadNotifications();
@@ -502,12 +500,57 @@ async function createPost(){
  await loadPosts();
 }
 
+
+async function createStory(){
+ if(!currentUser)return alert('Please log in first.');
+ const file=document.getElementById('storyMedia')?.files?.[0],caption=document.getElementById('storyCaption')?.value.trim()||'';
+ if(!file)return alert('Choose a photo or video first.');
+ if(file.size>50*1024*1024)return alert('Please choose a file smaller than 50 MB.');
+ if(!(file.type.startsWith('image/')||['video/mp4','video/webm','video/quicktime'].includes(file.type)))return alert('Choose an image or MP4, WebM, or MOV video.');
+ const path=currentUser.id+'/stories/'+Date.now()+'_'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+ const {error:upErr}=await db.storage.from('posts-media').upload(path,file,{contentType:file.type,upsert:false});
+ if(upErr)return alert('Story upload failed: '+upErr.message);
+ const {data:pub}=db.storage.from('posts-media').getPublicUrl(path);
+ const {error}=await db.from('posts').insert({user_id:currentUser.id,content:'[VIN_STORY] '+caption,media_url:pub.publicUrl,media_type:file.type.startsWith('video/')?'video':'image'});
+ if(error)return alert('Could not publish story: '+error.message);
+ alert('Your story has been shared.');await loadStoryViewer();await loadStories();
+}
+async function loadStories(){
+ const strip=document.getElementById('storiesStrip');if(!strip||!currentUser)return;
+ const {data,error}=await db.from('posts').select('id,user_id,content,media_url,media_type,created_at').like('content','[VIN_STORY] %').gte('created_at',new Date(Date.now()-86400000).toISOString()).order('created_at',{ascending:false});
+ if(error)return;
+ strip.innerHTML='<button type="button" class="story-tile create-story" onclick="openFeaturePage(\\'Stories\\')"><span class="story-plus">＋</span><strong>Create story</strong></button>';
+ for(const story of (data||[])){
+  const {data:profile}=await db.from('profiles').select('username,full_name').eq('id',story.user_id).maybeSingle();
+  const tile=document.createElement('button');tile.type='button';tile.className='story-tile story-placeholder';tile.style.backgroundImage='linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.72)),url('+JSON.stringify(story.media_url)+')';tile.style.backgroundSize='cover';tile.style.backgroundPosition='center';tile.onclick=()=>viewStory(story.id);
+  const name=document.createElement('strong');name.textContent=profile?.full_name||profile?.username||'Vin App user';tile.appendChild(name);strip.appendChild(tile);
+ }
+ const friends=document.createElement('button');friends.type='button';friends.className='story-tile story-placeholder';friends.textContent='Find friends';friends.onclick=()=>openFriendsHome();strip.appendChild(friends);
+}
+async function loadStoryViewer(){
+ const area=document.getElementById('storyViewerList');if(!area||!currentUser)return;
+ const {data,error}=await db.from('posts').select('id,user_id,content,media_url,media_type,created_at').like('content','[VIN_STORY] %').gte('created_at',new Date(Date.now()-86400000).toISOString()).order('created_at',{ascending:false});
+ if(error){area.textContent='Could not load stories: '+error.message;return;}
+ area.innerHTML='';if(!data?.length){area.textContent='No active stories yet. Be the first to share one!';return;}
+ for(const story of data){
+  const {data:profile}=await db.from('profiles').select('username,full_name').eq('id',story.user_id).maybeSingle();
+  const card=document.createElement('article');card.className='post';
+  const heading=document.createElement('strong');heading.textContent=(profile?.full_name||profile?.username||'Vin App user')+' · '+new Date(story.created_at).toLocaleString();
+  const caption=document.createElement('p');caption.textContent=(story.content||'').replace(/^\\[VIN_STORY\\] /,'');card.append(heading,caption);
+  if(story.media_type==='video'){const v=document.createElement('video');v.src=story.media_url;v.controls=true;v.playsInline=true;v.style.width='100%';card.appendChild(v);}
+  else{const img=document.createElement('img');img.src=story.media_url;img.alt='Story';img.style.width='100%';card.appendChild(img);}
+  area.appendChild(card);
+ }
+}
+async function viewStory(id){openFeaturePage('Stories');await loadStoryViewer();const card=document.querySelector('#storyViewerList article');if(card)card.scrollIntoView({behavior:'smooth',block:'start'});}
+
 async function loadPosts(){
  const {data,error}=await db.from('posts').select('*').order('created_at',{ascending:false});
  if(error){document.getElementById('feed').textContent=error.message;return;}
  const feed=document.getElementById('feed');
  feed.innerHTML='';
- if(!data||!data.length){feed.textContent='No posts yet. Share the first update with your friends!';return;}
+ data=(data||[]).filter(p=>!(p.content||'').startsWith('[VIN_STORY] '));
+ if(!data.length){feed.textContent='No posts yet. Share the first update with your friends!';return;}
  for(const post of data){
   const {data:profile}=await db.from('profiles').select('username,full_name,avatar_url').eq('id',post.user_id).maybeSingle();
   const {data:likes}=await db.from('likes').select('id').eq('post_id',post.id);
@@ -969,7 +1012,7 @@ function openSettingsPage(event){
 function openFeaturePage(name,event){
  if(event)event.preventDefault();document.querySelector('.fb-layout').style.display='none';hideAppPages();const page=document.getElementById('featurePage');page.style.display='block';document.getElementById('featureTitle').textContent=name;const area=document.getElementById('featureContent');
  if(name==='Reels'||name==='Videos'){area.innerHTML='<p class="muted">Videos shared on Vin App</p><div id="videoFeed">Loading videos...</div>';loadVideoFeed();window.scrollTo({top:0,behavior:'smooth'});return;}
- if(name==='Stories'){area.innerHTML='<p>Share a photo or video with your friends using the post composer on Home.</p><button type="button" onclick="openHome();document.getElementById(\'postMedia\').click()">＋ Create a photo or video post</button><p class="muted">Timed stories that disappear after 24 hours need a separate Stories database and storage setup.</p>';window.scrollTo({top:0,behavior:'smooth'});return;}
+ if(name==='Stories'){area.innerHTML='<p class="muted">Stories remain visible for 24 hours.</p><div class="card"><textarea id="storyCaption" rows="2" placeholder="Add a caption (optional)"></textarea><input id="storyMedia" type="file" accept="image/*,video/mp4,video/webm,video/quicktime"><small class="muted">Photo or video, up to 50 MB.</small><button type="button" onclick="createStory()">Share story</button></div><div id="storyViewerList">Loading stories...</div>';loadStoryViewer();window.scrollTo({top:0,behavior:'smooth'});return;}
  const descriptions={Stories:'Share a photo or moment with your friends. Story publishing will be connected when the stories database feature is added.',Groups:'Find and connect with people around shared interests. Group creation and membership are planned as a separate feature.',Reels:'Watch short videos shared on Vin App. Videos already posted in the News Feed can be played there.',Videos:'Browse video posts shared by people on Vin App. Open the Home feed to watch the latest videos.',Marketplace:'A place to discover items people share for sale. Marketplace listings and messaging need their own feature setup.',Saved:'Your saved posts will appear here when the save feature is added.',Memories:'Look back on moments and posts from your time on Vin App. Memories need a dedicated archive feature.',Birthdays:'Birthday reminders will appear here when birthday details are added to profiles.',Events:'Discover and organize events with your friends. Event creation needs a dedicated events feature.', 'Invite friends':'Find people you know by using the search bar at the top of Vin App, then send them a friend request.', 'Help & support':'Need help? Use the existing profile, friends, messages and notifications sections, or contact the Vin App administrator.', 'Password and security':'Your account password is managed securely through the sign-in provider. Use the password reset option on the login screen if needed.',Privacy:'Review what you share and avoid posting private information. More audience controls can be added as the privacy system is built.', 'Language and region':'Vin App currently follows your device and browser language settings.', 'Profile and tagging':'Profile and tagging controls are not connected yet.',Blocking:'Account blocking controls are not connected yet.', 'Active status':'Online status controls are not connected yet.', 'Activity log':'Your account activity history will appear here when the activity log feature is added.', 'Terms of Service':'Vin App terms of service will be published here.', 'Privacy Policy':'Vin App privacy policy will be published here.'};
  area.textContent=descriptions[name]||'This section is ready for its feature setup.';window.scrollTo({top:0,behavior:'smooth'});
 }
