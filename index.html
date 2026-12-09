@@ -626,8 +626,8 @@ async function loadSavedPosts(){
   const {data:profile}=await db.from('profiles').select('username,full_name').eq('id',post.user_id).maybeSingle();
   const card=document.createElement('article');card.className='post';
   const author=document.createElement('strong');author.textContent=profile?.full_name||profile?.username||'Vin App user';
-  const content=document.createElement('p');content.textContent=post.content||'';
-  card.append(author,content);
+  const content=document.createElement('p');content.textContent=vinVisibleText(post.content);
+  card.append(author,content);const savedMusic=vinExtractMusic(post.content);if(savedMusic)vinAppendMusicPlayer(card,savedMusic);
   if(post.media_url){if(post.media_type==='video'){const v=document.createElement('video');v.src=post.media_url;v.controls=true;v.playsInline=true;v.style.width='100%';card.appendChild(v);}else{const img=document.createElement('img');img.src=post.media_url;img.alt='Saved post';img.style.width='100%';card.appendChild(img);}}
   const remove=document.createElement('button');remove.type='button';remove.textContent='Remove saved post';remove.onclick=()=>{toggleSavedPost(post.id,null);loadSavedPosts();};card.appendChild(remove);area.appendChild(card);
  }
@@ -668,7 +668,7 @@ async function loadPosts(){
   head.append(avatar,author);
   const content=document.createElement('p');
   content.className='post-content';
-  content.textContent=post.content||'';
+  content.textContent=vinVisibleText(post.content);
   if(post.media_url){
    const media=post.media_type==='video'?document.createElement('video'):document.createElement('img');
    media.className='post-media';
