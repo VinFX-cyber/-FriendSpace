@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vin App</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--fs-blue:#1877f2;--fs-blue-dark:#0866ff;--fs-bg:#f0f2f5;--fs-card:#fff;--fs-text:#1c1e21;--fs-muted:#65676b;--fs-border:#e4e6eb;--fs-shadow:0 1px 2px rgba(0,0,0,.12)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fs-bg);color:var(--fs-text);font-family:Arial,Helvetica,sans-serif;font-size:15px}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+a{color:var(--fs-blue)}
+header,.topbar,nav{background:#fff}
+header{position:sticky;top:0;z-index:20;box-shadow:var(--fs-shadow)}
+main,.container,.app,.wrapper{max-width:1280px;margin:0 auto;padding:18px}
+h1,h2,h3{color:var(--fs-text)}
+h1{font-size:26px}
+h2{font-size:20px}
+section,.card,.post,.profile,.message,.feed,.panel,.auth-box,.form-container{background:var(--fs-card);border:1px solid var(--fs-border);border-radius:12px;box-shadow:var(--fs-shadow);padding:16px;margin:0 0 16px}
+input,textarea,select{width:100%;border:1px solid #ccd0d5;border-radius:8px;padding:11px 12px;background:#fff;color:var(--fs-text);outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--fs-blue);box-shadow:0 0 0 2px rgba(24,119,242,.13)}
+button,.button,[type=submit]{border:0;border-radius:8px;background:var(--fs-blue);color:#fff;padding:10px 16px;font-weight:600}
+button:hover,.button:hover,[type=submit]:hover{background:var(--fs-blue-dark)}
+img{max-width:100%;border-radius:8px}
+.avatar{border-radius:50%;object-fit:cover}
+hr{border:0;border-top:1px solid var(--fs-border);margin:14px 0}
+small,.muted,.timestamp{color:var(--fs-muted)}
+.post p{line-height:1.5}
+nav a{padding:10px 12px;text-decoration:none;font-weight:600}
+nav a:hover{background:#f0f2f5;border-radius:8px}
+@media(min-width:1000px){
+ body{background:var(--fs-bg)}
+ main,.container,.app,.wrapper{display:grid;grid-template-columns:minmax(190px,240px) minmax(420px,1fr) minmax(190px,260px);gap:18px;align-items:start}
+ main>h1,.container>h1,.app>h1,.wrapper>h1{grid-column:1/-1}
+}
+@media(max-width:999px){
+ main,.container,.app,.wrapper{padding:12px}
+}
+@media(max-width:600px){
+ main,.container,.app,.wrapper{display:block;padding:10px}
+ section,.card,.post,.profile,.message,.feed,.panel,.auth-box,.form-container{border-radius:10px;padding:13px}
+ h1{font-size:23px}
+ button,.button,[type=submit]{max-width:100%}
+}
+
+/* Facebook-inspired Vin App page layout */
+.site-header{min-height:112px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:10px max(18px,calc((100% - 1440px)/2));}
+.brand{font-size:25px;font-weight:800;color:var(--fs-blue);text-decoration:none;white-space:nowrap}
+.header-search{order:3;display:flex;align-items:center;gap:8px;background:#f0f2f5;border-radius:18px;padding:8px 12px;color:#65676b;flex:0 0 100%;width:100%;max-width:none;position:relative}.header-search input{flex:1;min-width:0;border:0;background:transparent;border-radius:20px}.header-search button{white-space:nowrap}.header-search-results{position:absolute;top:100%;left:0;right:0;z-index:30;background:#fff;border:1px solid var(--fs-border);border-radius:10px;padding:8px;box-shadow:var(--fs-shadow)}
+.header-links{margin-left:auto;display:flex;align-items:center;gap:14px;color:#606770;font-weight:700}
+.header-links span{white-space:nowrap}
+main{max-width:1440px!important;display:block!important;padding:20px!important}
+.fb-layout{display:grid;grid-template-columns:minmax(0,760px);justify-content:center;gap:0;align-items:start}.fb-left,.fb-right{display:none}.fb-center{width:100%;max-width:760px;margin:0 auto}.app-page{max-width:760px;margin:18px auto;background:#fff;border:1px solid var(--fs-border);border-radius:12px;padding:18px;box-shadow:var(--fs-shadow)}.app-page h2{margin-top:0}.app-page #friendsPanel,.app-page #friendRequestsPanel,.app-page #messagesCard,.app-page #notificationsCard{display:block!important}
+.fb-left,.fb-right{position:sticky;top:82px;max-height:calc(100vh - 95px);overflow:auto}
+.sidebar-card{background:#fff;border:1px solid #e4e6eb;border-radius:12px;padding:15px;margin-bottom:15px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.sidebar-card h3{font-size:17px;margin:0 0 13px}
+.profile-shortcut{display:flex;align-items:center;gap:11px}
+.sidebar-avatar{width:42px;height:42px;border-radius:50%;background:#e4e6eb;object-fit:cover}
+.profile-shortcut small{display:block;margin-top:4px}
+.side-nav{padding:8px 0 14px}
+.side-nav a{display:flex;align-items:center;gap:12px;padding:12px;border-radius:9px;color:#303338;text-decoration:none;font-weight:700}
+.side-nav a:hover{background:#e4e6eb}
+.fb-center{min-width:0}
+.welcome-row{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}
+.welcome-row h2{margin:0}
+.create-post-card{margin-bottom:20px}
+.create-post-card h3{margin-top:0}
+.create-post-card button{margin-top:10px;min-width:100px}
+.feed-heading{margin:18px 0 12px}
+#feed .post{margin-bottom:15px}
+#friendsList .friend-entry{padding:9px 0;border-bottom:1px solid #edf0f2;font-weight:600}
+#friendsList .friend-entry:last-child{border-bottom:0}
+.fb-right input,.fb-right textarea{margin-bottom:9px}
+.fb-right button{margin-bottom:10px}
+#searchResults .post{padding:10px;margin:9px 0;box-shadow:none}
+#searchResults button{margin:7px 6px 0 0;padding:8px 11px}
+#messagesCard{margin-top:12px}
+.public-profile-card{position:fixed;inset:0;z-index:60;overflow-y:auto;margin:0!important;padding:24px max(16px,calc((100% - 900px)/2))!important;border:0;border-radius:0;background:var(--fs-bg);box-shadow:none}.public-profile-card .profile-inner{max-width:900px;margin:24px auto;background:#fff;border:1px solid var(--fs-border);border-radius:14px;padding:24px;box-shadow:var(--fs-shadow)}.profile-open{cursor:pointer}.profile-open:hover{color:var(--fs-blue);text-decoration:underline}.public-profile-avatar{width:150px;height:150px;border-radius:50%;object-fit:cover;background:#e4e6eb}.public-profile-head{display:flex;align-items:center;gap:20px;margin:20px 0}.public-profile-bio{white-space:pre-wrap;overflow-wrap:anywhere}.profile-post{background:#f7f8fa;border:1px solid #e4e6eb;border-radius:12px;padding:14px;margin:12px 0}.profile-post-content{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}.profile-post-meta{font-size:12px;color:#65676b;margin-top:8px}.public-profile-cover{height:150px;background:linear-gradient(120deg,#dbeafe,#eff6ff);border-radius:12px;margin-top:16px}@media(max-width:600px){.public-profile-card{padding:10px!important}.public-profile-card .profile-inner{margin:10px auto;padding:16px}.public-profile-avatar{width:112px;height:112px}}
+#messageList{max-height:220px;overflow:auto;padding:8px 0}
+.message-item{padding:8px;margin:5px 0;background:#f0f2f5;border-radius:9px}
+.auth-card{max-width:440px;margin:45px auto!important}
+@media(max-width:1050px){.fb-layout{grid-template-columns:205px minmax(0,1fr)}.fb-right{position:static;grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px;max-height:none}.fb-right .sidebar-card{margin:0}}
+@media(max-width:700px){.site-header{height:auto;min-height:58px;padding:10px 14px;gap:10px;flex-wrap:wrap}.brand{font-size:22px}.header-search{display:none}.header-links{margin-left:auto;gap:12px;font-size:13px}main{padding:10px!important}.fb-layout{display:flex;flex-direction:column;gap:12px}.fb-left,.fb-center,.fb-right{position:static;width:100%;max-height:none}.fb-left{order:0}.fb-center{order:1}.fb-right{order:2;display:block}.side-nav{display:flex;overflow:auto;padding:4px 0 10px}.side-nav a{white-space:nowrap;padding:9px}.fb-left #friendsPanel{display:none}.welcome-row h2{font-size:18px}.auth-card{margin:20px auto!important}}
+
+/* Refined social-network layout and feed components */
+.site-header{border-bottom:1px solid #dddfe2;padding-left:max(14px,calc((100% - 1440px)/2));padding-right:max(14px,calc((100% - 1440px)/2))}
+.header-links a{display:flex;align-items:center;justify-content:center;min-width:78px;height:48px;padding:0 12px;color:#606770;text-decoration:none;border-radius:9px}
+.header-links a:hover,.header-links a:focus{background:#f0f2f5;color:var(--fs-blue)}
+.sidebar-card{overflow:hidden}
+.side-nav a span{font-size:15px}
+.friend-entry{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #edf0f2}
+.friend-entry:last-child{border-bottom:0}
+.friend-avatar,.person-avatar,.post-avatar{width:40px;height:40px;flex:0 0 40px;border-radius:50%;object-fit:cover;background:#e4e6eb}
+.friend-entry .friend-details{min-width:0;flex:1}
+.friend-entry .friend-details strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.friend-entry button{padding:7px 10px;font-size:12px}
+.post{padding:16px;margin-bottom:14px;border-radius:12px}
+.post-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.post-author{display:flex;flex-direction:column;gap:3px;min-width:0}
+.post-author strong{font-size:15px}
+.post-author small{font-size:12px}
+.post-content{margin:12px 0 16px;white-space:pre-wrap;overflow-wrap:anywhere}.post-media{display:block;width:100%;max-height:560px;object-fit:contain;border-radius:10px;margin:12px 0;background:#111}.profile-post-media{display:block;width:100%;max-height:420px;object-fit:contain;border-radius:10px;margin:10px 0;background:#111}
+.comments-fullscreen{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;z-index:100100!important;background:#fff!important;display:none;flex-direction:column;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)!important;overflow:hidden!important;box-sizing:border-box!important}.comments-fullscreen-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #e4e6eb;flex:0 0 auto}.comments-fullscreen-header strong{font-size:20px}.comments-fullscreen-list{flex:1 1 auto;overflow-y:auto;min-height:0;padding:12px 0}.comments-fullscreen-list p{overflow-wrap:anywhere}.comments-fullscreen-composer{display:flex;gap:8px;flex:0 0 auto;padding:12px 0;border-top:1px solid #e4e6eb;background:#fff}.comments-fullscreen-composer input{flex:1;min-width:0;margin:0}.comments-fullscreen-composer button{white-space:nowrap}.post-media{width:100%;max-width:100%;height:auto;max-height:none;object-fit:contain}.post-actions{display:flex;gap:8px;border-top:1px solid #e4e6eb;padding-top:10px;margin-top:10px}
+.post-actions button{background:transparent;color:#606770;flex:1;padding:9px 6px}
+.post-actions button:hover{background:#f0f2f5;color:var(--fs-blue)}
+.comment-area{display:flex;gap:8px;margin-top:10px}
+.comment-area input{min-width:0}
+.comment-area button{white-space:nowrap}
+.comment-list{margin-top:10px}
+.comment-list p{background:#f0f2f5;border-radius:12px;padding:9px 12px;margin:6px 0;font-size:14px}
+#searchResults .person-result{display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid #edf0f2}
+#searchResults .person-result:last-child{border-bottom:0}
+#searchResults .person-name{min-width:0;flex:1;font-weight:700;overflow-wrap:anywhere}
+#searchResults button{margin:0 0 0 4px}
+.create-post-card textarea{resize:vertical;min-height:78px}
+.fb-right .sidebar-card p{line-height:1.45}
+@media(max-width:700px){
+ .site-header{position:sticky;top:0;z-index:30;background:#fff}
+ .header-links{width:100%;justify-content:space-around;margin:0}
+ .header-links a{height:38px;min-width:0;flex:1}
+ .fb-left .profile-shortcut{display:none}
+ .fb-left .side-nav{background:#fff;border:1px solid #e4e6eb;border-radius:10px}
+ .fb-right .sidebar-card{margin-bottom:12px}
+ .post-actions button{font-size:13px}
+ .comment-area{flex-direction:column}
+ .comment-area button{width:100%}
+}
+.chat-panel{margin-top:16px;scroll-margin-top:90px}.notification-panel{margin:0 0 16px}.notification-item{display:flex;gap:10px;align-items:flex-start;padding:11px 4px;border-bottom:1px solid #edf0f2;cursor:pointer}.notification-item:last-child{border-bottom:0}.notification-item.unread{background:#eef5ff}.notification-dot{width:9px;height:9px;border-radius:50%;background:#1877f2;flex:0 0 9px;margin-top:6px}.notification-copy{flex:1;min-width:0}.notification-copy p{margin:0 0 4px;line-height:1.4}.notification-copy small{color:#65676b}
+.chat-panel #messageList{min-height:45px}
+.chat-panel textarea{margin:10px 0}
+#friendsPanel,#friendRequestsPanel{display:none;scroll-margin-top:85px}#feed,#profilePanel,#messagesCard{scroll-margin-top:85px}
+@media(max-width:700px){
+  .fb-left{order:0}
+ .fb-center{order:1}
+ .fb-right{order:2}
+ .chat-panel{width:100%}
+}
+/* Top search and separate profile settings page */
+.site-header{gap:16px}
+.header-search{position:relative;display:flex;align-items:center;gap:6px;background:#f0f2f5;border-radius:24px;padding:5px 8px;max-width:360px;min-width:180px}
+.header-search input{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:20px!important;padding:9px 12px!important;min-width:0}
+.header-search button{padding:8px 12px;border-radius:20px}
+.header-search-results{display:none;position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:50;background:#fff;border:1px solid #e4e6eb;border-radius:12px;padding:8px;box-shadow:0 4px 16px rgba(0,0,0,.15);max-height:65vh;overflow:auto}
+.header-search-results:not(:empty){display:block}
+.profile-settings-page{max-width:900px;margin:22px auto;padding:18px}
+.profile-settings-inner{max-width:650px;margin:0 auto;background:#fff;border:1px solid #e4e6eb;border-radius:14px;padding:24px;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.profile-settings-inner label{display:block;font-weight:700;margin:14px 0 6px}
+.profile-settings-inner button{margin-top:12px}
+@media(max-width:700px){.site-header{gap:8px;padding:8px 10px}.header-search{order:3;flex-basis:100%;max-width:none;width:100%;min-width:0}.header-links{order:2;margin-left:auto;gap:7px;flex-wrap:wrap;justify-content:flex-end}.brand{order:1}.header-links a{padding:7px 5px;font-size:13px}.profile-settings-inner{padding:16px}}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="#">🌎 Vin App</a>
+  <div class="header-search"><input type="text" id="searchUser" placeholder="Search friends..." onkeydown="if(event.key==='Enter')searchUsers()"><button type="button" onclick="searchUsers()">Search</button><div id="searchResults" class="header-search-results"></div></div>
+  <nav class="header-links"><a href="#feed" onclick="openHome(event)">🏠 Home</a><a href="#friendsPanel" onclick="openFriendsHome(event)">👥 Friends</a><a href="#messagesCard" onclick="openMessagesHome(event)">💬 Messages</a><a href="#notificationsCard" onclick="openNotifications(event)">🔔 <span id="notificationBadge"></span></a><a href="#profilePage" onclick="openProfileSettings(event)" id="topProfileLink" aria-label="Open my profile" style="display:flex;align-items:center;gap:7px"><img id="topProfileAvatar" class="avatar" src="" alt="" style="width:38px;height:38px;border:2px solid #e4e6eb;display:none"><span id="topProfileName">Profile</span></a></nav>
+</header>
+<main>
+<div class="card auth-card" id="auth">
+<h2>Welcome to Vin App</h2>
+<input id="username" placeholder="Username (for sign up)">
+<input id="email" type="email" placeholder="Email address">
+<input id="password" type="password" placeholder="Password">
+<button onclick="signup()">Create Account</button>
+<button class="secondary" onclick="login()">Log In</button>
+<p id="message"></p>
+</div>
+
+<div id="app" style="display:none">
+<div class="fb-layout">
+<aside class="fb-left">
+  <nav class="side-nav"><a href="#feed" onclick="openHome(event)">📰 <span>News Feed</span></a><a href="#friendsPanel" onclick="openFriendsHome(event)">👥 <span>Friends</span></a><a href="#messagesCard" onclick="openMessagesHome(event)">💬 <span>Messages</span></a><a href="#profilePage" onclick="openProfileSettings(event)">👤 <span>My Profile</span></a></nav>
+</aside>
+<section class="fb-center">
+  <div class="welcome-row"><h2 id="welcome"></h2></div>
+  <div class="card create-post-card"><h3>Create a post</h3><textarea id="postContent" placeholder="What's on your mind?" rows="3"></textarea><label for="postMedia" class="muted" style="display:block;margin:10px 0 6px">Add a photo or video</label><input id="postMedia" type="file" accept="image/*,video/mp4,video/webm,video/quicktime"><small id="postMediaHint" class="muted">Photos and videos up to 50 MB</small><button onclick="createPost()">Post</button></div>
+  <h2 class="feed-heading">News Feed</h2>
+  <div id="feed">Loading posts...</div>
+  <section class="public-profile-card" id="publicProfileCard" style="display:none">
+    <button type="button" id="publicProfileBack" onclick="closeUserProfile();openHome()" style="position:sticky;top:0;z-index:100001;display:block;width:100%;max-width:900px;margin:0 auto 12px;padding:14px 18px;background:#1877f2;color:#ffffff;border:0;border-radius:10px;font-size:16px;font-weight:700;text-align:left;box-shadow:0 2px 8px rgba(0,0,0,.18)">← Back to Vin App</button>
+    <div class="profile-inner">
+      <div class="public-profile-cover"></div>
+      <div class="public-profile-head"><img id="publicProfileAvatar" class="public-profile-avatar" alt="Profile photo"><div><h1 id="publicProfileName"></h1><p class="muted" id="publicProfileUsername"></p></div></div>
+      <hr>
+      <h3>About</h3>
+      <p class="public-profile-bio" id="publicProfileBio"></p>
+      <button type="button" id="publicProfileMessage" onclick="messageViewedProfile()">Message</button>
+      <hr>
+      <h2>Posts</h2>
+      <div id="publicProfilePosts"><p class="muted">Loading posts...</p></div>
+    </div>
+  </section>
+</section>
+<aside class="fb-right">
+  <section class="sidebar-card"><h3>Vin App</h3><p class="muted">A place to share moments and stay connected.</p></section>
+</aside>
+</div>
+<section class="app-page" id="friendsPage" style="display:none"><h2>Friends</h2><section class="sidebar-card" id="friendsPanel" style="display:none"><h3>Friends</h3><div id="friendsList">People you follow will appear here.</div></section>
+<section class="sidebar-card" id="friendRequestsPanel" style="display:none"><h3>Friend Requests <span id="friendRequestCount"></span></h3><div id="friendRequestsList">Loading requests...</div></section>
+</section>
+<section class="app-page" id="messagesPage" style="display:none"><h2>Messages</h2><section class="sidebar-card" id="messagesInbox"><h3>Recent conversations</h3><p class="muted">Your latest private chats will appear here.</p><div id="messageFriendsList">Loading conversations...</div></section><section class="sidebar-card chat-panel" id="messagesCard" style="display:none!important">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 id="conversationTitle">Private Messages</h3><button type="button" class="secondary" onclick="backToMessageInbox()">← All chats</button></div>
+<div id="messageList">No messages yet. Say hello!</div>
+<textarea id="privateMessageText" placeholder="Write a private message..." rows="3"></textarea>
+<button onclick="sendPrivateMessage()">Send Message</button>
+</section>
+</section>
+<section class="app-page" id="notificationsPage" style="display:none"><section class="notification-panel" id="notificationsCard" style="display:none"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 style="margin:0">Notifications</h3><button type="button" class="secondary" onclick="markAllNotificationsRead()">Mark all read</button></div><div id="notificationsList" style="margin-top:10px">Loading notifications...</div></section>
+</section>
+<section class="profile-settings-page" id="profilePage" style="display:none">
+  <div class="profile-settings-inner">
+    <button type="button" class="secondary" onclick="openHome(event)">← Back to Home</button>
+    <h2>My Profile</h2>
+    <p class="muted">Manage your personal information and profile photo.</p>
+    <label for="fullName">Full name</label><input type="text" id="fullName" placeholder="Your full name">
+    <label for="bio">Bio</label><textarea id="bio" placeholder="Write your bio"></textarea>
+    <button onclick="updateProfile()">Save Profile</button>
+    <hr><h3>Profile photo</h3>
+    <input type="file" id="avatarFile" accept="image/*"><button onclick="uploadAvatar()">Upload Photo</button>
+    <img id="avatarPreview" width="110" style="border-radius:50%;display:none;">
+  </div>
+</section>
+</div>
+</main>
+<script>
+const SUPABASE_URL = "https://rtkehyswdsztzequfqfj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Ftk2HJc55yRtsGRSQkGA5A_A2JQeHnb";
+
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let currentUser = null;
+let activeConversationUser = null;
+async function signup(){
+ const email=document.getElementById('email').value.trim();
+ const password=document.getElementById('password').value;
+ const username=document.getElementById('username').value.trim();
+ if(!username||!email||!password){message("Fill in all fields.");return;}
+ const {data,error}=await db.auth.signUp({email,password,options:{data:{username},emailRedirectTo:window.location.origin+window.location.pathname}});
+ if(error){message(error.message);return;}
+ if(data.user && data.session){
+  await saveProfile(data.user,username);
+  message("Account created!");
+  showApp(data.user);
+ }else{
+  message("Account created! Check your email to confirm, then log in.");
+ }
+}
+
+async function login(){
+ const email=document.getElementById('email').value.trim();
+ const password=document.getElementById('password').value;
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error){message(error.message);return;}
+ currentUser=data.user;
+ await ensureProfile(currentUser);
+ showApp(currentUser);
+}
+
+async function saveProfile(user,username){
+ const {error}=await db.from('profiles').insert({id:user.id,username:username});
+ if(error && !error.message.includes("duplicate"))console.log(error.message);
+}
+
+async function ensureProfile(user){
+ const {data}=await db.from('profiles').select('*').eq('id',user.id).maybeSingle();
+ if(!data){
+  const username=user.user_metadata?.username || user.email.split('@')[0];
+  await saveProfile(user,username);
+ }
+}
+async function loadProfile(){
+ const {data,error}=await db.from('profiles')
+  .select('username,full_name,bio')
+  .eq('id',currentUser.id)
+  .maybeSingle();
+
+ if(error){
+  console.log(error.message);
+  return;
+ }
+
+ if(data){
+  document.getElementById('fullName').value=data.full_name || '';
+  document.getElementById('bio').value=data.bio || '';
+ }
+}
+
+async function updateProfile(){
+ if(!currentUser)return;
+
+ const fullName=document.getElementById('fullName').value.trim();
+ const bio=document.getElementById('bio').value.trim();
+
+ const {error}=await db.from('profiles')
+  .update({full_name:fullName,bio:bio})
+  .eq('id',currentUser.id);
+
+ if(error){
+  alert(error.message);
+  return;
+ }
+
+ alert('Profile updated successfully! ❤️');
+}
+async function loadAvatar(){
+ const {data,error}=await db
+  .from('profiles')
+  .select('avatar_url')
+  .eq('id',currentUser.id)
+  .maybeSingle();
+
+ if(error){
+  console.log(error.message);
+  return;
+ }
+
+ const preview=document.getElementById('avatarPreview');
+ if(data && data.avatar_url){
+  preview.src=data.avatar_url;
+  preview.style.display='block';
+  const side=document.getElementById('sidebarAvatar');
+  if(side){side.src=data.avatar_url;}
+  const top=document.getElementById('topProfileAvatar');
+  if(top){top.src=data.avatar_url;top.style.display='block';}
+ }
+}
+ function showApp(user){
+ currentUser=user;
+ document.getElementById('auth').style.display='none';
+ document.getElementById('app').style.display='block';
+ document.getElementById('welcome').textContent="Welcome to Vin App!";
+ document.getElementById('topProfileName').textContent=user.user_metadata?.username || user.email?.split('@')[0] || 'Profile';
+
+ loadAvatar();
+ loadPosts();
+ loadProfile();
+ loadFriends();
+ loadNotifications();
+ startNotificationUpdates();
+}
+let notificationRefreshTimer=null;
+function startNotificationUpdates(){
+ if(notificationRefreshTimer)clearInterval(notificationRefreshTimer);
+ notificationRefreshTimer=setInterval(()=>{if(currentUser)loadNotifications();},15000);
+ if(currentUser){
+  db.channel('vin-app-notifications-'+currentUser.id)
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'user_id=eq.'+currentUser.id},()=>loadNotifications())
+   .subscribe();
+ }
+}
+function message(text){
+ document.getElementById('message').textContent=text;
+}
+
+async function createPost(){
+ const content=document.getElementById('postContent').value.trim();
+ const file=document.getElementById('postMedia').files[0];
+ if(!content&&!file)return alert("Write something or choose a photo/video first!");
+ let mediaUrl=null,mediaType=null;
+ if(file){
+  if(file.size>50*1024*1024)return alert("Please choose a file smaller than 50 MB.");
+  const allowed=file.type.startsWith('image/')||['video/mp4','video/webm','video/quicktime'].includes(file.type);
+  if(!allowed)return alert("Please choose an image or MP4, WebM, or MOV video.");
+  const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+  const path=currentUser.id+'/posts/'+Date.now()+'_'+safeName;
+  const {error:uploadError}=await db.storage.from('posts-media').upload(path,file,{contentType:file.type,upsert:false});
+  if(uploadError){alert('Media upload failed: '+uploadError.message);return;}
+  const {data}=db.storage.from('posts-media').getPublicUrl(path);
+  mediaUrl=data.publicUrl;
+  mediaType=file.type.startsWith('video/')?'video':'image';
+ }
+ const {error}=await db.from('posts').insert({user_id:currentUser.id,content,media_url:mediaUrl,media_type:mediaType});
+ if(error){alert(error.message);return;}
+ document.getElementById('postContent').value='';
+ document.getElementById('postMedia').value='';
+ document.getElementById('postMediaHint').textContent='Photos and videos up to 50 MB';
+ await loadPosts();
+}
+
+async function loadPosts(){
+ const {data,error}=await db.from('posts').select('*').order('created_at',{ascending:false});
+ if(error){document.getElementById('feed').textContent=error.message;return;}
+ const feed=document.getElementById('feed');
+ feed.innerHTML='';
+ if(!data||!data.length){feed.textContent='No posts yet. Share the first update with your friends!';return;}
+ for(const post of data){
+  const {data:profile}=await db.from('profiles').select('username,full_name,avatar_url').eq('id',post.user_id).maybeSingle();
+  const {data:likes}=await db.from('likes').select('id').eq('post_id',post.id);
+  const {data:comments}=await db.from('comments').select('*').eq('post_id',post.id).order('created_at',{ascending:true});
+  const div=document.createElement('article');
+  div.className='post';
+  const head=document.createElement('div');
+  head.className='post-head';
+  const avatar=document.createElement('img');
+  avatar.className='post-avatar';
+  avatar.alt='';
+  if(profile?.avatar_url)avatar.src=profile.avatar_url;
+  const author=document.createElement('div');
+  author.className='post-author';
+  const name=document.createElement('strong');
+  name.textContent=profile?.full_name||profile?.username||'Vin App user';
+  name.classList.add('profile-open');
+  name.title='View profile';
+  name.onclick=()=>openUserProfile(post.user_id);
+  avatar.classList.add('profile-open');
+  avatar.title='View profile';
+  avatar.onclick=()=>openUserProfile(post.user_id);
+  const date=document.createElement('small');
+  date.textContent=new Date(post.created_at).toLocaleString();
+  author.append(name,date);
+  head.append(avatar,author);
+  const content=document.createElement('p');
+  content.className='post-content';
+  content.textContent=post.content||'';
+  if(post.media_url){
+   const media=post.media_type==='video'?document.createElement('video'):document.createElement('img');
+   media.className='post-media';
+   media.src=post.media_url;
+   if(post.media_type==='video'){media.controls=true;media.playsInline=true;}
+   else media.alt='Post photo';
+   div.append(head,content,media);
+  }else{div.append(head,content);}
+  const actions=document.createElement('div');
+  actions.className='post-actions';
+  const likeButton=document.createElement('button');
+  likeButton.type='button';
+  likeButton.textContent='👍 Like · '+(likes?.length||0);
+  likeButton.onclick=()=>toggleLike(post.id);
+  const commentLabel=document.createElement('button');
+  commentLabel.type='button';
+  commentLabel.textContent='💬 Comments ('+(comments?.length||0)+')';
+  actions.append(likeButton,commentLabel);
+  const commentOverlay=document.createElement('section');
+  commentOverlay.className='comments-fullscreen';
+  commentOverlay.style.display='none';
+  const commentHeader=document.createElement('div');
+  commentHeader.className='comments-fullscreen-header';
+  const commentTitle=document.createElement('strong');
+  commentTitle.textContent='Comments';
+  const closeComments=document.createElement('button');
+  closeComments.type='button';
+  closeComments.textContent='✕ Close';
+  closeComments.onclick=()=>{commentOverlay.style.display='none';if(commentOverlay.parentElement===document.body)div.appendChild(commentOverlay);document.body.style.overflow='';};
+  commentHeader.append(commentTitle,closeComments);
+  const commentList=document.createElement('div');
+  commentList.className='comment-list comments-fullscreen-list';
+  if(!comments||!comments.length){
+   const empty=document.createElement('p');
+   empty.textContent='No comments yet. Be the first to comment.';
+   commentList.appendChild(empty);
+  }
+  for(const comment of (comments||[])){
+   const {data:commentProfile}=await db.from('profiles').select('username,full_name').eq('id',comment.user_id).maybeSingle();
+   const p=document.createElement('p');
+   p.textContent=(commentProfile?.full_name||commentProfile?.username||'User')+': '+comment.content;
+   commentList.appendChild(p);
+  }
+  const commentComposer=document.createElement('div');
+  commentComposer.className='comments-fullscreen-composer';
+  const commentBox=document.createElement('input');
+  commentBox.placeholder='Write a comment...';
+  commentBox.setAttribute('aria-label','Write a comment');
+  const commentButton=document.createElement('button');
+  commentButton.type='button';
+  commentButton.textContent='Send';
+  commentButton.onclick=()=>addComment(post.id,commentBox.value);
+  commentComposer.append(commentBox,commentButton);
+  commentOverlay.append(commentHeader,commentList,commentComposer);
+  commentLabel.onclick=()=>{
+   if(commentOverlay.parentElement!==document.body)document.body.appendChild(commentOverlay);
+   commentOverlay.style.cssText='position:fixed!important;inset:0!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;z-index:2147483000!important;background:#fff!important;display:flex!important;flex-direction:column!important;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)!important;overflow:hidden!important;box-sizing:border-box!important;';
+   document.body.style.overflow='hidden';
+   commentBox.focus();
+  };
+  div.append(actions,commentOverlay);
+  feed.appendChild(div);
+ }
+}
+
+async function toggleLike(postId){
+ const {data}=await db.from('likes').select('id').eq('post_id',postId).eq('user_id',currentUser.id).maybeSingle();
+
+ if(data){
+  const {error}=await db.from('likes').delete().eq('id',data.id);
+  if(error){alert(error.message);return;}
+ }else{
+  const {error}=await db.from('likes').insert({post_id:postId,user_id:currentUser.id});
+  if(error){alert(error.message);return;}
+ }
+ loadPosts();
+ if(viewedProfileId)loadViewedProfilePosts(viewedProfileId);
+}
+
+async function addComment(postId,text){
+ const content=text.trim();
+ if(!content){alert("Write a comment first.");return;}
+
+ const {error}=await db.from('comments').insert({post_id:postId,user_id:currentUser.id,content});
+ if(error){alert(error.message);return;}
+
+ loadPosts();
+ if(viewedProfileId)loadViewedProfilePosts(viewedProfileId);
+}
+async function loadFriends(){
+ const list=document.getElementById('friendsList');
+ if(!list||!currentUser)return;
+ const {data,error}=await db.from('friend_requests')
+  .select('id,sender_id,recipient_id')
+  .eq('status','accepted')
+  .or('sender_id.eq.'+currentUser.id+',recipient_id.eq.'+currentUser.id);
+ if(error){list.textContent='Could not load friends: '+error.message;return;}
+ if(!data||!data.length){list.textContent='No friends yet. Search for people and send a friend request.';return;}
+ list.innerHTML='';
+ const seen=new Set();
+ for(const request of data){
+  const friendId=request.sender_id===currentUser.id?request.recipient_id:request.sender_id;
+  if(seen.has(friendId))continue;
+  seen.add(friendId);
+  const {data:person}=await db.from('profiles').select('id,username,full_name,avatar_url').eq('id',friendId).maybeSingle();
+  if(!person)continue;
+  const entry=document.createElement('div');
+  entry.className='friend-entry';
+  entry.style.cursor='pointer';
+  entry.onclick=()=>openUserProfile(person.id);
+  const avatar=document.createElement('img');
+  avatar.className='friend-avatar profile-open';
+  avatar.alt='';
+  if(person.avatar_url)avatar.src=person.avatar_url;
+  const details=document.createElement('div');
+  details.className='friend-details';
+  const name=document.createElement('strong');
+  name.textContent=person.full_name||person.username||'Vin App user';
+  details.appendChild(name);
+  const msg=document.createElement('button');
+  msg.type='button';
+  msg.textContent='Message';
+  msg.onclick=(event)=>{event.stopPropagation();openConversation(person.id,person.full_name||person.username||'Friend');};
+  entry.append(avatar,details,msg);
+  list.appendChild(entry);
+ }
+ if(!list.children.length)list.textContent='Your friends will appear here.';
+}
+async function loadFriendRequests(){
+ const list=document.getElementById('friendRequestsList');
+ if(!list||!currentUser)return;
+ const {data,error}=await db.from('friend_requests')
+  .select('id,sender_id,recipient_id,status,created_at')
+  .or('sender_id.eq.'+currentUser.id+',recipient_id.eq.'+currentUser.id)
+  .order('created_at',{ascending:false});
+ if(error){list.textContent='Could not load friend requests: '+error.message;return;}
+ const incoming=(data||[]).filter(r=>r.recipient_id===currentUser.id&&r.status==='pending');
+ const count=document.getElementById('friendRequestCount');
+ if(count)count.textContent=incoming.length?'('+incoming.length+')':'';
+ list.innerHTML='';
+ if(!data||!data.length){list.textContent='No friend requests yet.';return;}
+ const pending=[...incoming,...data.filter(r=>r.sender_id===currentUser.id&&r.status==='pending')];
+ if(!pending.length){list.textContent='No pending friend requests.';return;}
+ for(const request of pending){
+  const personId=request.sender_id===currentUser.id?request.recipient_id:request.sender_id;
+  const {data:person}=await db.from('profiles').select('id,username,full_name,avatar_url').eq('id',personId).maybeSingle();
+  const row=document.createElement('div');
+  row.className='person-result';
+  const label=document.createElement('strong');
+  label.className='person-name';
+  label.textContent=person?.full_name||person?.username||'Vin App user';
+  label.onclick=()=>openUserProfile(personId);
+  row.appendChild(label);
+  const action=document.createElement('button');
+  action.type='button';
+  if(request.status==='pending'&&request.recipient_id===currentUser.id){
+   action.textContent='Accept';
+   action.onclick=()=>respondToFriendRequest(request.id,'accepted');
+   const reject=document.createElement('button');
+   reject.type='button';reject.textContent='Reject';
+   reject.onclick=()=>respondToFriendRequest(request.id,'rejected');
+   row.append(action,reject);
+  }else{
+   action.textContent='Cancel';
+   action.onclick=()=>cancelFriendRequest(request.id);
+   row.appendChild(action);
+  }
+  list.appendChild(row);
+ }
+}
+async function setFriendActionButton(button,userId){
+ button.disabled=true;
+ const {data,error}=await db.from('friend_requests').select('id,sender_id,recipient_id,status')
+  .or('and(sender_id.eq.'+currentUser.id+',recipient_id.eq.'+userId+'),and(sender_id.eq.'+userId+',recipient_id.eq.'+currentUser.id+')');
+ if(error){button.textContent='Request unavailable';button.title=error.message;button.disabled=false;return;}
+ const relation=(data||[]).find(r=>r.status==='accepted'||r.status==='pending');
+ if(!relation){button.textContent='Add Friend';button.onclick=()=>sendFriendRequest(userId);button.disabled=false;return;}
+ if(relation.status==='accepted'){button.textContent='Friends';button.disabled=true;return;}
+ if(relation.sender_id===currentUser.id){button.textContent='Request Sent';button.onclick=()=>cancelFriendRequest(relation.id);button.disabled=false;return;}
+ button.textContent='Respond to Request';
+ button.onclick=()=>{document.getElementById('friendRequestsPanel')?.scrollIntoView({behavior:'smooth'});loadFriendRequests();};
+ button.disabled=false;
+}
+async function sendFriendRequest(userId){
+ if(!currentUser||userId===currentUser.id)return;
+ const {data:existing,error:checkError}=await db.from('friend_requests')
+  .select('id,sender_id,recipient_id,status')
+  .or('and(sender_id.eq.'+currentUser.id+',recipient_id.eq.'+userId+'),and(sender_id.eq.'+userId+',recipient_id.eq.'+currentUser.id+')');
+ if(checkError){alert(checkError.message);return;}
+ const relation=(existing||[]).find(r=>r.status==='pending'||r.status==='accepted');
+ if(relation){
+  if(relation.status==='accepted'){alert('You are already friends.');return;}
+  if(relation.sender_id===userId){
+   const {error}=await db.from('friend_requests').update({status:'accepted'}).eq('id',relation.id);
+   if(error){alert(error.message);return;}
+   alert('Friend request accepted! ❤️');
+  }else{alert('Friend request already sent.');return;}
+ }else{
+  const {error}=await db.from('friend_requests').insert({sender_id:currentUser.id,recipient_id:userId,status:'pending'});
+  if(error){alert(error.message);return;}
+  alert('Friend request sent! ❤️');
+ }
+ await searchUsers();await loadFriendRequests();await loadFriends();
+}
+async function respondToFriendRequest(requestId,status){
+ if(!['accepted','rejected'].includes(status))return;
+ const {error}=await db.from('friend_requests').update({status}).eq('id',requestId).eq('recipient_id',currentUser.id);
+ if(error){alert(error.message);return;}
+ alert(status==='accepted'?'Friend request accepted!':'Friend request rejected.');
+ await loadFriendRequests();await loadFriends();await searchUsers();
+}
+async function cancelFriendRequest(requestId){
+ const {error}=await db.from('friend_requests').delete().eq('id',requestId).eq('sender_id',currentUser.id);
+ if(error){alert(error.message);return;}
+ await loadFriendRequests();await loadFriends();await searchUsers();
+}
+async function searchUsers(){
+ const term=document.getElementById('searchUser').value.trim();
+ const results=document.getElementById('searchResults');
+ results.innerHTML='';
+
+ if(!term){
+  results.textContent="Enter a username to search.";
+  return;
+ }
+
+ const {data,error}=await db.from('profiles')
+  .select('id,username,full_name,avatar_url')
+  .ilike('username','%'+term+'%')
+  .neq('id',currentUser.id);
+  
+ if(error){
+  results.textContent=error.message;
+  return;
+ }
+
+ if(!data.length){
+  results.textContent="No users found.";
+  return;
+ }
+
+ for(const user of data){
+  const div=document.createElement('div');
+  div.className='person-result';
+  const avatar=document.createElement('img');
+  avatar.className='person-avatar';
+  avatar.alt='';
+  if(user.avatar_url)avatar.src=user.avatar_url;
+  const name=document.createElement('strong');
+  name.className='person-name';
+  name.textContent=user.full_name || user.username;
+  name.classList.add('profile-open');
+  name.title='View profile';
+  name.onclick=()=>openUserProfile(user.id);
+  avatar.classList.add('profile-open');
+  avatar.title='View profile';
+  avatar.onclick=()=>openUserProfile(user.id);
+
+  const button=document.createElement('button');
+  button.type='button';
+  await setFriendActionButton(button,user.id);
+  const messageButton=document.createElement('button');
+  messageButton.type='button';
+  messageButton.textContent='Message';
+  messageButton.onclick=()=>openConversation(user.id,user.full_name || user.username);
+  div.append(avatar,name,button,messageButton);
+ 
+ results.appendChild(div);
+ }
+}
+let viewedProfileId=null;
+async function openUserProfile(userId){
+ const card=document.getElementById('publicProfileCard');
+ if(!card){alert('Profile page is missing. Please refresh Vin App.');return;}
+ if(card.parentElement!==document.body)document.body.appendChild(card);
+ card.style.cssText='display:block!important;position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;overflow-y:auto!important;z-index:99999!important;margin:0!important;padding:16px!important;border:0!important;border-radius:0!important;background:#f0f2f5!important;box-shadow:none!important;';
+ const inner=card.querySelector('.profile-inner');
+ if(inner)inner.style.cssText='width:100%;max-width:900px;margin:20px auto;background:#fff;border:1px solid #e4e6eb;border-radius:14px;padding:24px;box-shadow:0 1px 3px rgba(0,0,0,.12);';
+ document.body.style.overflow='hidden';
+ document.getElementById('publicProfileName').textContent='Loading profile...';
+ document.getElementById('publicProfileUsername').textContent='';
+ document.getElementById('publicProfileBio').textContent='';
+ document.getElementById('publicProfileAvatar').removeAttribute('src');
+ viewedProfileId=userId;
+ const {data,error}=await db.from('profiles').select('id,username,full_name,bio,avatar_url').eq('id',userId).maybeSingle();
+ if(error){document.getElementById('publicProfileName').textContent='Could not load this profile.';document.getElementById('publicProfileBio').textContent=error.message;return;}
+ if(!data){document.getElementById('publicProfileName').textContent='Profile not found';return;}
+ document.getElementById('publicProfileName').textContent=data.full_name||data.username||'Vin App user';
+ document.getElementById('publicProfileUsername').textContent=data.username?'@'+data.username:'';
+ document.getElementById('publicProfileBio').textContent=data.bio||'No bio added yet.';
+ if(data.avatar_url)document.getElementById('publicProfileAvatar').src=data.avatar_url;
+ document.getElementById('publicProfileMessage').style.display=userId===currentUser.id?'none':'inline-block';
+ await loadViewedProfilePosts(userId);
+}
+async function loadViewedProfilePosts(userId){
+ const area=document.getElementById('publicProfilePosts');
+ if(!area)return;
+ area.textContent='Loading posts...';
+ const {data,error}=await db.from('posts').select('id,content,created_at,media_url,media_type').eq('user_id',userId).order('created_at',{ascending:false});
+ if(error){area.textContent='Could not load posts: '+error.message;return;}
+ area.innerHTML='';
+ if(!data||!data.length){area.textContent='No posts yet.';return;}
+ for(const post of data){
+  const card=document.createElement('article');
+  card.className='profile-post';
+  const content=document.createElement('p');
+  content.className='profile-post-content';
+  content.textContent=post.content||'';
+  const meta=document.createElement('div');
+  meta.className='profile-post-meta';
+  meta.textContent=new Date(post.created_at).toLocaleString();
+  const actions=document.createElement('div');
+  actions.className='post-actions';
+  const like=document.createElement('button');
+  like.type='button';
+  const {data:likes}=await db.from('likes').select('id').eq('post_id',post.id);
+  like.textContent='👍 Like · '+(likes?.length||0);
+  like.onclick=()=>toggleLike(post.id);
+  const commentCount=document.createElement('span');
+  const {data:comments}=await db.from('comments').select('id').eq('post_id',post.id);
+  commentCount.textContent='💬 '+(comments?.length||0)+' comments';
+  commentCount.style.cssText='padding:9px 6px;color:#606770;font-size:14px';
+  actions.append(like,commentCount);
+  card.append(content);
+  if(post.media_url){
+   const media=post.media_type==='video'?document.createElement('video'):document.createElement('img');
+   media.className='profile-post-media';
+   media.src=post.media_url;
+   if(post.media_type==='video'){media.controls=true;media.playsInline=true;}
+   else media.alt='Post photo';
+   card.appendChild(media);
+  }
+  card.append(meta,actions);
+  area.appendChild(card);
+ }
+}
+function messageViewedProfile(){
+ if(!currentUser||!viewedProfileId||viewedProfileId===currentUser.id)return;
+ const userId=viewedProfileId;
+ const name=document.getElementById('publicProfileName').textContent||'Vin App user';
+ closeUserProfile();
+ openConversation(userId,name);
+}
+async function respondToNotificationFriendRequest(actorId,status){
+ if(!currentUser||!actorId)return;
+ const {data,error}=await db.from('friend_requests').select('id')
+  .eq('sender_id',actorId).eq('recipient_id',currentUser.id).eq('status','pending').maybeSingle();
+ if(error){alert(error.message);return;}
+ if(!data){alert('This friend request is no longer pending.');await loadNotifications();return;}
+ await respondToFriendRequest(data.id,status);
+ await loadNotifications();
+}
+function closeUserProfile(){
+ const card=document.getElementById('publicProfileCard');
+ if(!card)return;
+ card.style.cssText='';
+ card.style.setProperty('display','none','important');
+ const inner=card.querySelector('.profile-inner');
+ if(inner)inner.style.cssText='';
+ document.body.style.overflow='';
+ viewedProfileId=null;
+}
+async function loadNotifications(){
+ const list=document.getElementById('notificationsList');
+ if(!list||!currentUser)return;
+ const {data,error}=await db.from('notifications').select('id,type,content,created_at,is_read,actor_id').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(25);
+ if(error){list.textContent='Could not load notifications: '+error.message;console.log('Notifications error:',error);return;}
+ const requestActors=[...new Set((data||[]).filter(item=>item.type==='friend_request'&&item.actor_id).map(item=>item.actor_id))];
+ let requestStatuses={};
+ if(requestActors.length){
+  const {data:requests}=await db.from('friend_requests').select('sender_id,status').eq('recipient_id',currentUser.id).in('sender_id',requestActors);
+  for(const request of (requests||[]))requestStatuses[request.sender_id]=request.status;
+ }
+ const unread=(data||[]).filter(item=>!item.is_read).length;
+ const badge=document.getElementById('notificationBadge');
+ if(badge)badge.textContent=unread?'('+unread+')':'';
+ list.innerHTML='';
+ if(!data||!data.length){list.textContent='You are all caught up. No notifications yet.';return;}
+ for(const item of data){
+  const row=document.createElement('div');
+  row.className='notification-item'+(item.is_read?'':' unread');
+  const dot=document.createElement('span');
+  dot.className='notification-dot';
+  dot.style.visibility=item.is_read?'hidden':'visible';
+  const copy=document.createElement('div');
+  copy.className='notification-copy';
+  const message=document.createElement('p');
+  message.textContent=item.content||'You have a new notification.';
+  const date=document.createElement('small');
+  date.textContent=new Date(item.created_at).toLocaleString();
+  copy.append(message,date);
+  if(item.type==='friend_request'&&item.actor_id){
+   const actions=document.createElement('div');
+   actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:9px';
+   const requestStatus=requestStatuses[item.actor_id];
+   if(requestStatus==='accepted'||requestStatus==='rejected'){
+    const status=document.createElement('strong');
+    status.textContent=requestStatus==='accepted'?'Friend request accepted':'Friend request rejected';
+    status.style.color=requestStatus==='accepted'?'#16803c':'#65676b';
+    actions.appendChild(status);
+   }else{
+    const accept=document.createElement('button');
+    accept.type='button';accept.textContent='Accept';
+    accept.onclick=async(event)=>{event.stopPropagation();await respondToNotificationFriendRequest(item.actor_id,'accepted');};
+    const reject=document.createElement('button');
+    reject.type='button';reject.textContent='Reject';
+    reject.style.background='#65676b';
+    reject.onclick=async(event)=>{event.stopPropagation();await respondToNotificationFriendRequest(item.actor_id,'rejected');};
+    actions.append(accept,reject);
+   }
+   copy.appendChild(actions);
+  }
+  row.append(dot,copy);
+  row.onclick=async()=>{if(!item.is_read){await db.from('notifications').update({is_read:true}).eq('id',item.id).eq('user_id',currentUser.id);}if(item.type==='friend_request'){openFriendsHome();}else if(item.actor_id){openUserProfile(item.actor_id);}loadNotifications();};
+  list.appendChild(row);
+ }
+}
+async function markAllNotificationsRead(){
+ if(!currentUser)return;
+ const {error}=await db.from('notifications').update({is_read:true}).eq('user_id',currentUser.id).eq('is_read',false);
+ if(error){alert(error.message);return;}
+ await loadNotifications();
+}
+function hideAppPages(){
+ ['friendsPage','messagesPage','notificationsPage','profilePage'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
+}
+function openNotifications(event){
+ if(event)event.preventDefault();
+ document.querySelector('.fb-layout').style.display='none';hideAppPages();
+ document.getElementById('notificationsPage').style.display='block';
+ loadNotifications();window.scrollTo({top:0,behavior:'smooth'});
+}
+function openHome(event){
+ if(event)event.preventDefault();
+ hideAppPages();document.querySelector('.fb-layout').style.display='grid';
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+function openProfileSettings(event){
+ if(event)event.preventDefault();
+ document.querySelector('.fb-layout').style.display='none';hideAppPages();
+ document.getElementById('profilePage').style.display='block';
+ loadProfile();loadAvatar();window.scrollTo({top:0,behavior:'smooth'});
+}
+function openFriendsHome(event){
+ if(event)event.preventDefault();
+ document.querySelector('.fb-layout').style.display='none';hideAppPages();
+ document.getElementById('friendsPage').style.display='block';
+ loadFriends();loadFriendRequests();window.scrollTo({top:0,behavior:'smooth'});
+}
+function goToSection(event,sectionId){
+ if(event)event.preventDefault();
+ const target=document.getElementById(sectionId);
+ if(!target)return;
+ target.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function openMessagesHome(event){
+ if(event)event.preventDefault();
+ document.querySelector('.fb-layout').style.display='none';hideAppPages();
+ document.getElementById('messagesPage').style.display='block';
+ document.getElementById('messagesInbox').style.display='block';
+ document.getElementById('messagesCard').style.setProperty('display','none','important');
+ activeConversationUser=null;
+ loadMessageFriends();
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+async function loadMessageFriends(){
+ const list=document.getElementById('messageFriendsList');
+ if(!list||!currentUser)return;
+ list.textContent='Loading conversations...';
+ const {data,error}=await db.from('messages').select('sender_id,receiver_id,content,created_at').or('sender_id.eq.'+currentUser.id+',receiver_id.eq.'+currentUser.id).order('created_at',{ascending:false});
+ if(error){list.textContent='Could not load conversations: '+error.message;return;}
+ const latestByPerson=new Map();
+ for(const msg of (data||[])){
+  const otherId=msg.sender_id===currentUser.id?msg.receiver_id:msg.sender_id;
+  if(otherId&&!latestByPerson.has(otherId))latestByPerson.set(otherId,msg);
+ }
+ list.innerHTML='';
+ if(!latestByPerson.size){list.textContent='No conversations yet. Start a private chat from a friend’s profile or the Friends page.';return;}
+ for(const [id,msg] of latestByPerson){
+  const {data:person,error:profileError}=await db.from('profiles').select('id,username,full_name,avatar_url').eq('id',id).maybeSingle();
+  if(profileError||!person)continue;
+  const row=document.createElement('button');row.type='button';row.className='friend-entry';row.style.cssText='display:flex;width:100%;align-items:center;gap:12px;text-align:left;background:#fff;color:#222;border:0;border-bottom:1px solid #e4e6eb;border-radius:0;padding:12px 4px';
+  const avatar=document.createElement('img');avatar.className='friend-avatar';avatar.alt='';if(person.avatar_url)avatar.src=person.avatar_url;
+  const details=document.createElement('span');details.style.cssText='display:flex;flex-direction:column;min-width:0;gap:4px;flex:1';
+  const name=document.createElement('strong');name.textContent=person.full_name||person.username||'Vin App user';
+  const preview=document.createElement('span');preview.textContent=(msg.sender_id===currentUser.id?'You: ':'')+(msg.content||'');preview.style.cssText='font-size:13px;color:#65676b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px';
+  details.append(name,preview);
+  const hint=document.createElement('span');hint.textContent='Open →';hint.style.cssText='margin-left:auto;color:#1877f2;font-size:13px';
+  row.append(avatar,details,hint);row.onclick=()=>openConversation(person.id,person.full_name||person.username||'Friend');list.appendChild(row);
+ }
+ if(!list.children.length)list.textContent='No conversations to show yet.';
+}
+function backToMessageInbox(){
+ activeConversationUser=null;
+ document.getElementById('messagesCard').style.setProperty('display','none','important');
+ document.getElementById('messagesInbox').style.display='block';
+ document.getElementById('privateMessageText').value='';
+}
+function openConversation(userId,displayName){
+ if(!currentUser||!userId)return;
+ if(document.getElementById('publicProfileCard')?.style.display!=='none'&&viewedProfileId)closeUserProfile();
+ document.querySelector('.fb-layout').style.display='none';
+ hideAppPages();
+ document.getElementById('messagesPage').style.display='block';
+ activeConversationUser=userId;
+ document.getElementById('messagesInbox').style.display='none';
+ const panel=document.getElementById('messagesCard');
+ panel.style.setProperty('display','block','important');
+ document.getElementById('conversationTitle').textContent='Chat with '+displayName;
+ document.getElementById('privateMessageText').value='';
+ loadPrivateMessages();
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+ async function loadPrivateMessages(){
+ if(!currentUser||!activeConversationUser)return;
+ const list=document.getElementById('messageList');
+ list.textContent='Loading messages...';
+ const {data,error}=await db.from('messages').select('*').or('and(sender_id.eq.'+currentUser.id+',receiver_id.eq.'+activeConversationUser+'),and(sender_id.eq.'+activeConversationUser+',receiver_id.eq.'+currentUser.id+')').order('created_at',{ascending:true});
+ if(error){list.textContent=error.message;return;}
+ list.innerHTML='';
+ for(const msg of (data||[])){
+  const item=document.createElement('div');
+  item.className='message-item';
+  item.textContent=(msg.sender_id===currentUser.id?'You: ':'Friend: ')+msg.content;
+  list.appendChild(item);
+ }
+ if(!data||!data.length)list.textContent='No messages yet. Say hello!';
+}
+ async function sendPrivateMessage(){
+ const box=document.getElementById('privateMessageText');
+ const content=box.value.trim();
+ if(!currentUser||!activeConversationUser){alert('Open a conversation first.');return;}
+ if(!content)return;
+ const {error}=await db.from('messages').insert({sender_id:currentUser.id,receiver_id:activeConversationUser,content:content});
+ if(error){alert('Message could not be sent: '+error.message);return;}
+ box.value='';
+ await loadPrivateMessages();
+}
+ function closeConversation(){
+ activeConversationUser=null;
+ document.getElementById('messagesCard').style.display='none';
+ document.getElementById('privateMessageText').value='';
+}
+
+async function uploadAvatar(){
+ const file=document.getElementById('avatarFile').files[0];
+
+ if(!file){
+  alert("Please choose a photo first.");
+  return;
+ }
+
+ const filePath=currentUser.id+"/"+Date.now()+"."+file.name.split('.').pop();
+
+ const {error}=await db.storage.from('avatars').upload(filePath,file);
+
+ if(error){
+  alert(error.message);
+  return;
+ }
+
+ const {data}=db.storage.from('avatars').getPublicUrl(filePath);
+ const avatarUrl=data.publicUrl;
+
+ const {error:updateError}=await db.from('profiles').update({avatar_url:avatarUrl}).eq('id',currentUser.id);
+
+ if(updateError){
+  alert(updateError.message);
+  return;
+ }
+
+ const preview=document.getElementById('avatarPreview');
+ preview.src=avatarUrl;
+ preview.style.display='block';
+ const sideAvatar=document.getElementById('sidebarAvatar');
+ if(sideAvatar)sideAvatar.src=avatarUrl;
+
+ alert("Profile photo uploaded successfully!");
+}
+async function logout(){
+ await db.auth.signOut();
+ currentUser=null;
+ document.getElementById('auth').style.display='block';
+ document.getElementById('app').style.display='none';
+}
+
+db.auth.onAuthStateChange(async(event,session)=>{
+ if(session && !currentUser){
+  currentUser=session.user;
+  showApp(session.user);
+ }
+});
+</script>
+
+</body>
+</html>
