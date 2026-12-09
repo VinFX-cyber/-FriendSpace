@@ -211,6 +211,7 @@ body.vin-dark .composer-top textarea{background:#3a3b3c;color:#e4e6eb}
   <a class="brand" href="#" onclick="openHome(event)">🌎 Vin App</a>
   <div class="header-search"><input type="text" id="searchUser" placeholder="Search Vin App..." onkeydown="if(event.key==='Enter')searchUsers()"><button type="button" onclick="searchUsers()">Search</button><div id="searchResults" class="header-search-results"></div></div>
   <nav class="header-links" aria-label="Main navigation">
+    <a href="#postContent" onclick="event.preventDefault();document.getElementById('postContent').focus();document.getElementById('postContent').scrollIntoView({behavior:'smooth',block:'center'})" title="Create post">＋ <span>Create</span></a>
     <a href="#feed" onclick="openHome(event)" title="Home">🏠 <span>Home</span></a>
     <a href="#friendsPage" onclick="openFriendsHome(event)" title="Friends">👥 <span>Friends</span></a>
     <a href="#messagesPage" onclick="openMessagesHome(event)" title="Messages">💬 <span>Messages</span></a>
