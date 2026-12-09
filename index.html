@@ -204,6 +204,18 @@ body.vin-dark .composer-top textarea{background:#3a3b3c;color:#e4e6eb}
  .stories-strip{margin-left:-2px;margin-right:-2px}
 }
 
+
+.music-picker-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.58);z-index:100500;display:none;align-items:center;justify-content:center;padding:14px}
+.music-picker{background:var(--card-bg,#fff);color:var(--text-color,#1c1e21);width:min(620px,100%);max-height:88vh;overflow:auto;border-radius:16px;padding:18px;box-shadow:0 12px 45px rgba(0,0,0,.3)}
+.music-picker-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.music-picker-search{display:flex;gap:8px;margin:14px 0}
+.music-picker-search input{flex:1;min-width:0}
+.music-track-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #e4e6eb}
+.music-track-info{flex:1;min-width:0}
+.music-track-info strong,.music-track-info small{display:block;overflow-wrap:anywhere}
+.music-track-row button,.music-picker button{cursor:pointer}
+.music-credit{font-size:12px;color:#65676b;margin-top:5px}
+.music-selected{font-size:13px;color:#1877f2;margin:6px 0}
 </style>
 </head>
 <body>
@@ -242,7 +254,7 @@ body.vin-dark .composer-top textarea{background:#3a3b3c;color:#e4e6eb}
   <section class="stories-strip" id="storiesStrip" aria-label="Stories"><button type="button" class="story-tile create-story" onclick="openFeaturePage('Stories')"><span class="story-plus">＋</span><strong>Create story</strong></button><button type="button" class="story-tile story-placeholder" onclick="openFriendsHome()"><span class="story-art">👥</span><strong>Find friends</strong></button></section>
   <div class="card create-post-card">
     <div class="composer-top"><img id="composerAvatar" class="avatar" alt="" src=""><textarea id="postContent" placeholder="What's on your mind?" rows="2"></textarea></div>
-    <div class="composer-tools"><label for="postMedia">🖼️ Photo / Video</label><span class="muted">Up to 50 MB</span></div>
+    <div class="composer-tools"><label for="postMedia">🖼️ Photo / Video</label><span class="muted">Up to 50 MB</span></div><div class="composer-tools"><button type="button" class="secondary" onclick="openMusicPicker('post')">🎵 Add Music</button><span id="postMusicSelected" class="music-selected">No music selected</span></div>
     <input id="postMedia" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" style="margin-top:8px">
     <small id="postMediaHint" class="muted">Photos and videos up to 50 MB</small><button onclick="createPost()">Post</button>
   </div>
@@ -341,6 +353,7 @@ body.vin-dark .composer-top textarea{background:#3a3b3c;color:#e4e6eb}
 </section>
 </div>
 </main>
+<div id="musicPickerBackdrop" class="music-picker-backdrop" role="dialog" aria-modal="true" aria-label="Choose music" onclick="if(event.target===this)closeMusicPicker()"><section class="music-picker"><div class="music-picker-head"><h2 style="margin:0">🎵 Add music</h2><button type="button" class="secondary" onclick="closeMusicPicker()">✕</button></div><p class="muted">Search free tracks to preview and add to your post or story.</p><div class="music-picker-search"><input id="musicSearchInput" type="search" placeholder="Search songs, moods or genres..." onkeydown="if(event.key==='Enter')searchVinMusic()"><button type="button" onclick="searchVinMusic()">Search</button></div><div id="musicPickerResults">Loading music...</div><p class="music-credit">Music provided by SoundFreely. Credit is shown with each selected track.</p></section></div>
 <script>
 const SUPABASE_URL = "https://rtkehyswdsztzequfqfj.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Ftk2HJc55yRtsGRSQkGA5A_A2JQeHnb";
@@ -475,10 +488,55 @@ function message(text){
  document.getElementById('message').textContent=text;
 }
 
+
+let vinMusicTarget='post';
+let vinSelectedPostMusic=null;
+let vinSelectedStoryMusic=null;
+function vinMusicMarker(track){return track?'[VIN_MUSIC]'+encodeURIComponent(JSON.stringify({title:track.title,slug:track.slug,streamUrl:track.streamUrl,credit:track.credit||'Music by SoundFreely — soundfreely.com',url:track.url||('https://soundfreely.com/music/'+track.slug)})):'';}
+function vinExtractMusic(content){const match=(content||'').match(/\[VIN_MUSIC\]([^\s]+)/);if(!match)return null;try{return JSON.parse(decodeURIComponent(match[1]));}catch(e){return null;}}
+function vinVisibleText(content){return (content||'').replace(/\n?\[VIN_MUSIC\][^\s]+/g,'').replace(/^\[VIN_STORY\]\s*/,'').trim();}
+function openMusicPicker(target){
+ vinMusicTarget=target||'post';const modal=document.getElementById('musicPickerBackdrop');modal.style.display='flex';
+ const input=document.getElementById('musicSearchInput');input.value='';searchVinMusic();
+}
+function closeMusicPicker(){document.getElementById('musicPickerBackdrop').style.display='none';}
+async function searchVinMusic(){
+ const q=document.getElementById('musicSearchInput').value.trim(),box=document.getElementById('musicPickerResults');
+ box.textContent='Searching music...';
+ try{
+  const url='https://soundfreely.com/api/v1/tracks?limit=18&sort=popular'+(q?'&q='+encodeURIComponent(q):'');
+  const response=await fetch(url);if(!response.ok)throw new Error(response.status===429?'Music search is busy. Please wait a moment.':'Music library is temporarily unavailable.');
+  const result=await response.json();const tracks=result.data||[];box.innerHTML='';
+  if(!tracks.length){box.textContent='No tracks found. Try another search.';return;}
+  for(const track of tracks){
+   const row=document.createElement('div');row.className='music-track-row';
+   const info=document.createElement('div');info.className='music-track-info';
+   const title=document.createElement('strong');title.textContent=track.title||'Untitled track';
+   const meta=document.createElement('small');meta.textContent=(track.category?.name||'Music')+' · '+Math.floor((track.durationSec||0)/60)+':'+String((track.durationSec||0)%60).padStart(2,'0');
+   const credit=document.createElement('small');credit.className='music-credit';credit.textContent=track.credit||'Music by SoundFreely — soundfreely.com';
+   info.append(title,meta,credit);
+   const preview=document.createElement('button');preview.type='button';preview.className='secondary';preview.textContent='▶ Preview';
+   preview.onclick=()=>{const old=box.querySelector('audio[data-preview]');if(old)old.remove();const audio=document.createElement('audio');audio.controls=true;audio.dataset.preview='1';audio.src=track.streamUrl;audio.style.width='100%';info.appendChild(audio);audio.play().catch(()=>{});};
+   const choose=document.createElement('button');choose.type='button';choose.textContent='Use song';
+   choose.onclick=()=>{const chosen={...track,credit:track.credit||'Music by SoundFreely — soundfreely.com'};if(vinMusicTarget==='story'){vinSelectedStoryMusic=chosen;const label=document.getElementById('storyMusicSelected');if(label)label.textContent='🎵 '+chosen.title;}else{vinSelectedPostMusic=chosen;const label=document.getElementById('postMusicSelected');if(label)label.textContent='🎵 '+chosen.title;}closeMusicPicker();};
+   row.append(info,preview,choose);box.appendChild(row);
+  }
+ }catch(error){box.textContent=error.message+' Check your internet connection and try again.';}
+}
+function vinAppendMusicPlayer(parent,track){
+ if(!track?.streamUrl)return;
+ const wrap=document.createElement('div');wrap.className='vin-music-attached';wrap.style.cssText='padding:12px;margin:10px 0;background:#f0f2f5;border-radius:12px;color:#1c1e21';
+ const label=document.createElement('strong');label.textContent='🎵 '+(track.title||'Music');
+ const audio=document.createElement('audio');audio.controls=true;audio.preload='none';audio.src=track.streamUrl;audio.style.width='100%';
+ const credit=document.createElement('small');credit.className='music-credit';credit.textContent=track.credit||'Music by SoundFreely — soundfreely.com';
+ const link=document.createElement('a');link.href=track.url||'https://soundfreely.com';link.target='_blank';link.rel='noopener noreferrer';link.textContent='Track details';
+ wrap.append(label,audio,credit,link);parent.appendChild(wrap);
+}
+
 async function createPost(){
  const content=document.getElementById('postContent').value.trim();
  const file=document.getElementById('postMedia').files[0];
- if(!content&&!file)return alert("Write something or choose a photo/video first!");
+ if(!content&&!file&&!vinSelectedPostMusic)return alert("Write something, choose a photo/video, or add music first!");
  let mediaUrl=null,mediaType=null;
  if(file){
   if(file.size>50*1024*1024)return alert("Please choose a file smaller than 50 MB.");
@@ -492,11 +550,13 @@ async function createPost(){
   mediaUrl=data.publicUrl;
   mediaType=file.type.startsWith('video/')?'video':'image';
  }
- const {error}=await db.from('posts').insert({user_id:currentUser.id,content,media_url:mediaUrl,media_type:mediaType});
+ const postContent=content+(vinMusicMarker(vinSelectedPostMusic)?'\n'+vinMusicMarker(vinSelectedPostMusic):'');
+ const {error}=await db.from('posts').insert({user_id:currentUser.id,content:postContent,media_url:mediaUrl,media_type:mediaType});
  if(error){alert(error.message);return;}
  document.getElementById('postContent').value='';
  document.getElementById('postMedia').value='';
  document.getElementById('postMediaHint').textContent='Photos and videos up to 50 MB';
+ vinSelectedPostMusic=null;document.getElementById('postMusicSelected').textContent='No music selected';
  await loadPosts();
 }
 
@@ -511,9 +571,9 @@ async function createStory(){
  const {error:upErr}=await db.storage.from('posts-media').upload(path,file,{contentType:file.type,upsert:false});
  if(upErr)return alert('Story upload failed: '+upErr.message);
  const {data:pub}=db.storage.from('posts-media').getPublicUrl(path);
- const {error}=await db.from('posts').insert({user_id:currentUser.id,content:'[VIN_STORY] '+caption,media_url:pub.publicUrl,media_type:file.type.startsWith('video/')?'video':'image'});
+ const {error}=await db.from('posts').insert({user_id:currentUser.id,content:'[VIN_STORY] '+caption+(vinMusicMarker(vinSelectedStoryMusic)?'\n'+vinMusicMarker(vinSelectedStoryMusic):''),media_url:pub.publicUrl,media_type:file.type.startsWith('video/')?'video':'image'});
  if(error)return alert('Could not publish story: '+error.message);
- alert('Your story has been shared.');await loadStoryViewer();await loadStories();
+ vinSelectedStoryMusic=null;alert('Your story has been shared.');await loadStoryViewer();await loadStories();
 }
 async function loadStories(){
  const strip=document.getElementById('storiesStrip');if(!strip||!currentUser)return;
@@ -536,7 +596,7 @@ async function loadStoryViewer(){
   const {data:profile}=await db.from('profiles').select('username,full_name').eq('id',story.user_id).maybeSingle();
   const card=document.createElement('article');card.className='post';
   const heading=document.createElement('strong');heading.textContent=(profile?.full_name||profile?.username||'Vin App user')+' · '+new Date(story.created_at).toLocaleString();
-  const caption=document.createElement('p');caption.textContent=(story.content||'').replace(/^\[VIN_STORY\] /,'');card.append(heading,caption);
+  const caption=document.createElement('p');caption.textContent=vinVisibleText(story.content);card.append(heading,caption);const storyMusic=vinExtractMusic(story.content);if(storyMusic)vinAppendMusicPlayer(card,storyMusic);
   if(story.media_type==='video'){const v=document.createElement('video');v.src=story.media_url;v.controls=true;v.playsInline=true;v.style.width='100%';card.appendChild(v);}
   else{const img=document.createElement('img');img.src=story.media_url;img.alt='Story';img.style.width='100%';card.appendChild(img);}
   area.appendChild(card);
@@ -615,8 +675,8 @@ async function loadPosts(){
    media.src=post.media_url;
    if(post.media_type==='video'){media.controls=true;media.playsInline=true;}
    else media.alt='Post photo';
-   div.append(head,content,media);
-  }else{div.append(head,content);}
+   div.append(head,content,media);const attachedMusic=vinExtractMusic(post.content);if(attachedMusic)vinAppendMusicPlayer(div,attachedMusic);
+  }else{div.append(head,content);const attachedMusic=vinExtractMusic(post.content);if(attachedMusic)vinAppendMusicPlayer(div,attachedMusic);}
   const actions=document.createElement('div');
   actions.className='post-actions';
   const likeButton=document.createElement('button');
@@ -1043,7 +1103,7 @@ function openFeaturePage(name,event){
  if(event)event.preventDefault();document.querySelector('.fb-layout').style.display='none';hideAppPages();const page=document.getElementById('featurePage');page.style.display='block';document.getElementById('featureTitle').textContent=name;const area=document.getElementById('featureContent');
  if(name==='Saved'){area.innerHTML='<p class="muted">Posts you save are kept in your browser on this device.</p><div id="savedPostsList">Loading saved posts...</div>';loadSavedPosts();window.scrollTo({top:0,behavior:'smooth'});return;}
  if(name==='Reels'||name==='Videos'){area.innerHTML='<p class="muted">Videos shared on Vin App</p><div id="videoFeed">Loading videos...</div>';loadVideoFeed();window.scrollTo({top:0,behavior:'smooth'});return;}
- if(name==='Stories'){area.innerHTML='<p class="muted">Stories remain visible for 24 hours.</p><div class="card"><textarea id="storyCaption" rows="2" placeholder="Add a caption (optional)"></textarea><input id="storyMedia" type="file" accept="image/*,video/mp4,video/webm,video/quicktime"><small class="muted">Photo or video, up to 50 MB.</small><button type="button" onclick="createStory()">Share story</button></div><div id="storyViewerList">Loading stories...</div>';loadStoryViewer();window.scrollTo({top:0,behavior:'smooth'});return;}
+ if(name==='Stories'){area.innerHTML='<p class="muted">Stories remain visible for 24 hours.</p><div class="card"><textarea id="storyCaption" rows="2" placeholder="Add a caption (optional)"></textarea><input id="storyMedia" type="file" accept="image/*,video/mp4,video/webm,video/quicktime"><small class="muted">Photo or video, up to 50 MB.</small><button type="button" class="secondary" onclick="openMusicPicker(\'story\')">🎵 Add Music</button><div id="storyMusicSelected" class="music-selected">No music selected</div><button type="button" onclick="createStory()">Share story</button></div><div id="storyViewerList">Loading stories...</div>';loadStoryViewer();window.scrollTo({top:0,behavior:'smooth'});return;}
  const descriptions={Stories:'Share a photo or moment with your friends. Story publishing will be connected when the stories database feature is added.',Groups:'Find and connect with people around shared interests. Group creation and membership are planned as a separate feature.',Reels:'Watch short videos shared on Vin App. Videos already posted in the News Feed can be played there.',Videos:'Browse video posts shared by people on Vin App. Open the Home feed to watch the latest videos.',Marketplace:'A place to discover items people share for sale. Marketplace listings and messaging need their own feature setup.',Saved:'Your saved posts will appear here when the save feature is added.',Memories:'Look back on moments and posts from your time on Vin App. Memories need a dedicated archive feature.',Birthdays:'Birthday reminders will appear here when birthday details are added to profiles.',Events:'Discover and organize events with your friends. Event creation needs a dedicated events feature.', 'Invite friends':'Find people you know by using the search bar at the top of Vin App, then send them a friend request.', 'Help & support':'Need help? Use the existing profile, friends, messages and notifications sections, or contact the Vin App administrator.', 'Password and security':'Your account password is managed securely through the sign-in provider. Use the password reset option on the login screen if needed.',Privacy:'Review what you share and avoid posting private information. More audience controls can be added as the privacy system is built.', 'Language and region':'Vin App currently follows your device and browser language settings.', 'Profile and tagging':'Profile and tagging controls are not connected yet.',Blocking:'Account blocking controls are not connected yet.', 'Active status':'Online status controls are not connected yet.', 'Activity log':'Your account activity history will appear here when the activity log feature is added.', 'Terms of Service':'Vin App terms of service will be published here.', 'Privacy Policy':'Vin App privacy policy will be published here.'};
  area.textContent=descriptions[name]||'This section is ready for its feature setup.';window.scrollTo({top:0,behavior:'smooth'});
 }
