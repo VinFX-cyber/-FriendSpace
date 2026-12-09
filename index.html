@@ -273,7 +273,7 @@ body.vin-dark .composer-top textarea{background:#3a3b3c;color:#e4e6eb}
 <section class="app-page" id="friendsPage" style="display:none"><h2>Friends</h2><section class="sidebar-card" id="friendsPanel" style="display:none"><h3>Friends</h3><div id="friendsList">People you follow will appear here.</div></section>
 <section class="sidebar-card" id="friendRequestsPanel" style="display:none"><h3>Friend Requests <span id="friendRequestCount"></span></h3><div id="friendRequestsList">Loading requests...</div></section>
 </section>
-<section class="app-page" id="messagesPage" style="display:none"><h2>Messages</h2><section class="sidebar-card" id="messagesInbox"><h3>Recent conversations</h3><p class="muted">Your latest private chats will appear here.</p><div id="messageFriendsList">Loading conversations...</div></section><section class="sidebar-card chat-panel" id="messagesCard" style="display:none!important">
+<section class="app-page" id="messagesPage" style="display:none"><h2>Messages</h2><section class="sidebar-card" id="messagesInbox"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 style="margin:0">Recent conversations</h3><button type="button" class="secondary" onclick="loadMessageFriends()">↻ Refresh</button></div><p class="muted">Your latest private chats appear here. Tap any conversation to continue.</p><input id="messageChatSearch" type="search" placeholder="Search your conversations..." oninput="filterMessageChats(this.value)" style="width:100%;margin:8px 0 12px"><div id="messageFriendsList">Loading conversations...</div></section><section class="sidebar-card chat-panel" id="messagesCard" style="display:none!important">
 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 id="conversationTitle">Private Messages</h3><button type="button" class="secondary" onclick="backToMessageInbox()">← All chats</button></div>
 <div id="messageList">No messages yet. Say hello!</div>
 <textarea id="privateMessageText" placeholder="Write a private message..." rows="3"></textarea>
@@ -1013,6 +1013,12 @@ function openMessagesHome(event){
  activeConversationUser=null;
  loadMessageFriends();
  window.scrollTo({top:0,behavior:'smooth'});
+}
+function filterMessageChats(value){
+ const query=(value||"").trim().toLowerCase();
+ const list=document.getElementById("messageFriendsList");
+ if(!list)return;
+ Array.from(list.children).forEach(row=>{row.style.display=!query||row.textContent.toLowerCase().includes(query)?"flex":"none";});
 }
 async function loadMessageFriends(){
  const list=document.getElementById('messageFriendsList');
