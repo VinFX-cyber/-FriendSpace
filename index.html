@@ -492,9 +492,10 @@ function message(text){
 let vinMusicTarget='post';
 let vinSelectedPostMusic=null;
 let vinSelectedStoryMusic=null;
+let vinSelectedReelMusic=null;
 function vinMusicMarker(track){return track?'[VIN_MUSIC]'+encodeURIComponent(JSON.stringify({title:track.title,slug:track.slug,streamUrl:track.streamUrl,credit:track.credit||'Music by SoundFreely — soundfreely.com',url:track.url||('https://soundfreely.com/music/'+track.slug)})):'';}
 function vinExtractMusic(content){const match=(content||'').match(/\[VIN_MUSIC\]([^\s]+)/);if(!match)return null;try{return JSON.parse(decodeURIComponent(match[1]));}catch(e){return null;}}
-function vinVisibleText(content){return (content||'').replace(/\n?\[VIN_MUSIC\][^\s]+/g,'').replace(/^\[VIN_STORY\]\s*/,'').trim();}
+function vinVisibleText(content){return (content||'').replace(/\n?\[VIN_MUSIC\][^\s]+/g,'').replace(/^\[VIN_STORY\]\s*/,'').replace(/^\[VIN_REEL\]\s*/,'').trim();}
 function openMusicPicker(target){
  vinMusicTarget=target||'post';const modal=document.getElementById('musicPickerBackdrop');modal.style.display='flex';
  const input=document.getElementById('musicSearchInput');input.value='';searchVinMusic();
@@ -518,7 +519,7 @@ async function searchVinMusic(){
    const preview=document.createElement('button');preview.type='button';preview.className='secondary';preview.textContent='▶ Preview';
    preview.onclick=()=>{const old=box.querySelector('audio[data-preview]');if(old)old.remove();const audio=document.createElement('audio');audio.controls=true;audio.dataset.preview='1';audio.src=track.streamUrl;audio.style.width='100%';info.appendChild(audio);audio.play().catch(()=>{});};
    const choose=document.createElement('button');choose.type='button';choose.textContent='Use song';
-   choose.onclick=()=>{const chosen={...track,credit:track.credit||'Music by SoundFreely — soundfreely.com'};if(vinMusicTarget==='story'){vinSelectedStoryMusic=chosen;const label=document.getElementById('storyMusicSelected');if(label)label.textContent='🎵 '+chosen.title;}else{vinSelectedPostMusic=chosen;const label=document.getElementById('postMusicSelected');if(label)label.textContent='🎵 '+chosen.title;}closeMusicPicker();};
+   choose.onclick=()=>{const chosen={...track,credit:track.credit||'Music by SoundFreely — soundfreely.com'};if(vinMusicTarget==='story'){vinSelectedStoryMusic=chosen;const label=document.getElementById('storyMusicSelected');if(label)label.textContent='🎵 '+chosen.title;}else if(vinMusicTarget==='reel'){vinSelectedReelMusic=chosen;const label=document.getElementById('reelMusicSelected');if(label)label.textContent='🎵 '+chosen.title;}else{vinSelectedPostMusic=chosen;const label=document.getElementById('postMusicSelected');if(label)label.textContent='🎵 '+chosen.title;}closeMusicPicker();};
    row.append(info,preview,choose);box.appendChild(row);
   }
  }catch(error){box.textContent=error.message+' Check your internet connection and try again.';}
@@ -1102,11 +1103,42 @@ function openSettingsPage(event){
 function openFeaturePage(name,event){
  if(event)event.preventDefault();document.querySelector('.fb-layout').style.display='none';hideAppPages();const page=document.getElementById('featurePage');page.style.display='block';document.getElementById('featureTitle').textContent=name;const area=document.getElementById('featureContent');
  if(name==='Saved'){area.innerHTML='<p class="muted">Posts you save are kept in your browser on this device.</p><div id="savedPostsList">Loading saved posts...</div>';loadSavedPosts();window.scrollTo({top:0,behavior:'smooth'});return;}
- if(name==='Reels'||name==='Videos'){area.innerHTML='<p class="muted">Videos shared on Vin App</p><div id="videoFeed">Loading videos...</div>';loadVideoFeed();window.scrollTo({top:0,behavior:'smooth'});return;}
+ if(name==='Reels'){area.innerHTML='<p class="muted">Create and watch short videos with music.</p><div class="card"><h3>Create a Reel</h3><textarea id="reelCaption" rows="2" placeholder="Write a caption for your Reel..."></textarea><input id="reelMedia" type="file" accept="video/mp4,video/webm,video/quicktime" style="margin-top:8px"><small class="muted">Choose a video up to 50 MB.</small><button type="button" class="secondary" onclick="openMusicPicker(\'reel\')">🎵 Add Music</button><div id="reelMusicSelected" class="music-selected">No music selected</div><button type="button" onclick="createReel()">Share Reel</button></div><h3>Reels</h3><div id="reelsFeed">Loading Reels...</div>';loadReels();window.scrollTo({top:0,behavior:'smooth'});return;}if(name==='Videos'){area.innerHTML='<p class="muted">Videos shared on Vin App</p><div id="videoFeed">Loading videos...</div>';loadVideoFeed();window.scrollTo({top:0,behavior:'smooth'});return;}
  if(name==='Stories'){area.innerHTML='<p class="muted">Stories remain visible for 24 hours.</p><div class="card"><textarea id="storyCaption" rows="2" placeholder="Add a caption (optional)"></textarea><input id="storyMedia" type="file" accept="image/*,video/mp4,video/webm,video/quicktime"><small class="muted">Photo or video, up to 50 MB.</small><button type="button" class="secondary" onclick="openMusicPicker(\'story\')">🎵 Add Music</button><div id="storyMusicSelected" class="music-selected">No music selected</div><button type="button" onclick="createStory()">Share story</button></div><div id="storyViewerList">Loading stories...</div>';loadStoryViewer();window.scrollTo({top:0,behavior:'smooth'});return;}
  const descriptions={Stories:'Share a photo or moment with your friends. Story publishing will be connected when the stories database feature is added.',Groups:'Find and connect with people around shared interests. Group creation and membership are planned as a separate feature.',Reels:'Watch short videos shared on Vin App. Videos already posted in the News Feed can be played there.',Videos:'Browse video posts shared by people on Vin App. Open the Home feed to watch the latest videos.',Marketplace:'A place to discover items people share for sale. Marketplace listings and messaging need their own feature setup.',Saved:'Your saved posts will appear here when the save feature is added.',Memories:'Look back on moments and posts from your time on Vin App. Memories need a dedicated archive feature.',Birthdays:'Birthday reminders will appear here when birthday details are added to profiles.',Events:'Discover and organize events with your friends. Event creation needs a dedicated events feature.', 'Invite friends':'Find people you know by using the search bar at the top of Vin App, then send them a friend request.', 'Help & support':'Need help? Use the existing profile, friends, messages and notifications sections, or contact the Vin App administrator.', 'Password and security':'Your account password is managed securely through the sign-in provider. Use the password reset option on the login screen if needed.',Privacy:'Review what you share and avoid posting private information. More audience controls can be added as the privacy system is built.', 'Language and region':'Vin App currently follows your device and browser language settings.', 'Profile and tagging':'Profile and tagging controls are not connected yet.',Blocking:'Account blocking controls are not connected yet.', 'Active status':'Online status controls are not connected yet.', 'Activity log':'Your account activity history will appear here when the activity log feature is added.', 'Terms of Service':'Vin App terms of service will be published here.', 'Privacy Policy':'Vin App privacy policy will be published here.'};
  area.textContent=descriptions[name]||'This section is ready for its feature setup.';window.scrollTo({top:0,behavior:'smooth'});
 }
+
+async function createReel(){
+ if(!currentUser)return alert('Please log in first.');
+ const file=document.getElementById('reelMedia')?.files?.[0],caption=document.getElementById('reelCaption')?.value.trim()||'';
+ if(!file)return alert('Choose a video for your Reel first.');
+ if(file.size>50*1024*1024)return alert('Please choose a video smaller than 50 MB.');
+ if(!['video/mp4','video/webm','video/quicktime'].includes(file.type))return alert('Choose an MP4, WebM or MOV video.');
+ const path=currentUser.id+'/reels/'+Date.now()+'_'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+ const {error:uploadError}=await db.storage.from('posts-media').upload(path,file,{contentType:file.type,upsert:false});
+ if(uploadError)return alert('Reel upload failed: '+uploadError.message);
+ const {data:pub}=db.storage.from('posts-media').getPublicUrl(path);
+ const content='[VIN_REEL] '+caption+(vinMusicMarker(vinSelectedReelMusic)?'\n'+vinMusicMarker(vinSelectedReelMusic):'');
+ const {error}=await db.from('posts').insert({user_id:currentUser.id,content,media_url:pub.publicUrl,media_type:'video'});
+ if(error)return alert('Could not publish Reel: '+error.message);
+ vinSelectedReelMusic=null;alert('Your Reel has been shared!');openFeaturePage('Reels');
+}
+async function loadReels(){
+ const area=document.getElementById('reelsFeed');if(!area||!currentUser)return;
+ const {data,error}=await db.from('posts').select('*').eq('media_type','video').like('content','[VIN_REEL] %').order('created_at',{ascending:false});
+ if(error){area.textContent='Could not load Reels: '+error.message;return;}
+ area.innerHTML='';if(!data?.length){area.textContent='No Reels yet. Be the first to share one!';return;}
+ for(const post of data){
+  const {data:profile}=await db.from('profiles').select('username,full_name').eq('id',post.user_id).maybeSingle();
+  const card=document.createElement('article');card.className='post';
+  const heading=document.createElement('strong');heading.textContent=profile?.full_name||profile?.username||'Vin App user';
+  const caption=document.createElement('p');caption.textContent=vinVisibleText(post.content);
+  const video=document.createElement('video');video.className='post-media';video.src=post.media_url;video.controls=true;video.playsInline=true;video.preload='metadata';
+  card.append(heading,caption,video);const music=vinExtractMusic(post.content);if(music)vinAppendMusicPlayer(card,music);area.appendChild(card);
+ }
+}
+
 async function loadVideoFeed(){
  const area=document.getElementById('videoFeed');if(!area||!currentUser)return;
  const {data,error}=await db.from('posts').select('*').eq('media_type','video').order('created_at',{ascending:false});
