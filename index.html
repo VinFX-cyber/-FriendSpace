@@ -149,13 +149,76 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
 .profile-settings-inner label{display:block;font-weight:700;margin:14px 0 6px}
 .profile-settings-inner button{margin-top:12px}
 @media(max-width:700px){.site-header{gap:8px;padding:8px 10px}.header-search{order:3;flex-basis:100%;max-width:none;width:100%;min-width:0}.header-links{order:2;margin-left:auto;gap:7px;flex-wrap:wrap;justify-content:flex-end}.brand{order:1}.header-links a{padding:7px 5px;font-size:13px}.profile-settings-inner{padding:16px}}
+
+/* Vin App Lite-style home, menu and settings */
+.site-header{min-height:64px;gap:12px;padding-top:8px;padding-bottom:8px}
+.header-search{order:0;flex:1 1 220px;max-width:340px}
+.header-links{gap:4px;flex-wrap:nowrap}
+.header-links a{min-width:48px;gap:4px;font-size:13px}
+.header-links a span{font-size:12px}
+.stories-strip{display:flex;gap:10px;overflow-x:auto;padding:8px 0 16px;margin-bottom:8px}
+.story-tile{position:relative;flex:0 0 126px;height:176px;border:1px solid #e4e6eb;border-radius:12px;background:#fff;color:#1c1e21;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;padding:12px;overflow:hidden}
+.create-story{background:linear-gradient(160deg,#dceafe,#fff)}
+.story-plus{position:absolute;top:38px;left:calc(50% - 19px);width:38px;height:38px;border-radius:50%;background:#1877f2;color:#fff;font-size:30px;line-height:34px}
+.story-placeholder{background:linear-gradient(145deg,#165dce,#3c8bff);color:white}
+.story-art{font-size:48px;margin:auto}
+.composer-top{display:flex;align-items:center;gap:10px}
+.composer-top .avatar{width:42px;height:42px;background:#e4e6eb}
+.composer-top textarea{border:0;background:#f0f2f5;border-radius:22px;resize:vertical;min-height:46px}
+.composer-tools{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #e4e6eb;margin-top:12px;padding-top:12px}
+.composer-tools label{color:#16834a;font-weight:700;cursor:pointer}
+.page-title-row{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.page-title-row h2{margin:0;font-size:23px}
+.back-link{background:#e4e6eb;color:#1c1e21;border-radius:50%;width:38px;height:38px;padding:0;font-size:27px}
+.menu-profile-card{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:#fff;color:#1c1e21;border:1px solid #e4e6eb;padding:14px;border-radius:12px;margin-bottom:14px}
+.menu-profile-card img{width:48px;height:48px;background:#e4e6eb}
+.menu-profile-card span{display:flex;flex-direction:column;gap:4px;flex:1}
+.menu-profile-card small{color:#65676b}
+.menu-profile-card b{font-size:22px;color:#65676b}
+.menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 18px}
+.menu-tile{min-height:104px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:9px;text-align:left;background:#fff;color:#1c1e21;border:1px solid #e4e6eb;border-radius:11px;padding:14px;font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.menu-tile span{font-size:25px}
+.menu-tile.wide{grid-column:1/-1;min-height:64px;flex-direction:row;align-items:center}
+.menu-section-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;background:#fff;color:#1c1e21;border:1px solid #e4e6eb;padding:16px;border-radius:10px;margin:8px 0;font-size:16px}
+.settings-heading{margin:22px 0 8px;font-size:16px}
+.settings-row{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:#fff;color:#1c1e21;border:0;border-bottom:1px solid #edf0f2;border-radius:0;padding:14px 8px;font-size:20px}
+.settings-row>span{display:flex;align-items:center;gap:12px;flex:1}
+.settings-row span span{display:flex;flex-direction:column;gap:4px}
+.settings-row strong{font-size:15px}
+.settings-row small{font-size:12px;color:#65676b}
+.settings-row input{width:22px;height:22px;flex:0 0 auto}
+.feature-content{background:#fff;border:1px solid #e4e6eb;border-radius:12px;padding:18px;line-height:1.5}
+.logout-menu{color:#b42318}
+body.vin-dark{--fs-bg:#18191a;--fs-card:#242526;--fs-text:#e4e6eb;--fs-muted:#b0b3b8;--fs-border:#3e4042;background:#18191a}
+body.vin-dark .site-header,body.vin-dark .menu-profile-card,body.vin-dark .menu-tile,body.vin-dark .menu-section-toggle,body.vin-dark .settings-row,body.vin-dark .feature-content,body.vin-dark .story-tile{background:#242526;color:#e4e6eb;border-color:#3e4042}
+body.vin-dark .composer-top textarea{background:#3a3b3c;color:#e4e6eb}
+@media(max-width:700px){
+ .site-header{min-height:0;padding:8px 10px;gap:8px}
+ .header-search{display:flex;order:3;flex:1 1 100%;max-width:none}
+ .header-links{order:2;width:100%;justify-content:space-around;margin:0;gap:0}
+ .header-links a{height:38px;min-width:0;flex:1;padding:3px 1px;flex-direction:column;font-size:17px}
+ .header-links a span{font-size:10px}
+ .header-links #topProfileName{display:none}
+ .menu-grid{gap:8px}
+ .menu-tile{min-height:94px;padding:12px}
+ .stories-strip{margin-left:-2px;margin-right:-2px}
+}
+
 </style>
 </head>
 <body>
 <header class="site-header">
-  <a class="brand" href="#">🌎 Vin App</a>
-  <div class="header-search"><input type="text" id="searchUser" placeholder="Search friends..." onkeydown="if(event.key==='Enter')searchUsers()"><button type="button" onclick="searchUsers()">Search</button><div id="searchResults" class="header-search-results"></div></div>
-  <nav class="header-links"><a href="#feed" onclick="openHome(event)">🏠 Home</a><a href="#friendsPanel" onclick="openFriendsHome(event)">👥 Friends</a><a href="#messagesCard" onclick="openMessagesHome(event)">💬 Messages</a><a href="#notificationsCard" onclick="openNotifications(event)">🔔 <span id="notificationBadge"></span></a><a href="#profilePage" onclick="openProfileSettings(event)" id="topProfileLink" aria-label="Open my profile" style="display:flex;align-items:center;gap:7px"><img id="topProfileAvatar" class="avatar" src="" alt="" style="width:38px;height:38px;border:2px solid #e4e6eb;display:none"><span id="topProfileName">Profile</span></a></nav>
+  <a class="brand" href="#" onclick="openHome(event)">🌎 Vin App</a>
+  <div class="header-search"><input type="text" id="searchUser" placeholder="Search Vin App..." onkeydown="if(event.key==='Enter')searchUsers()"><button type="button" onclick="searchUsers()">Search</button><div id="searchResults" class="header-search-results"></div></div>
+  <nav class="header-links" aria-label="Main navigation">
+    <a href="#feed" onclick="openHome(event)" title="Home">🏠 <span>Home</span></a>
+    <a href="#friendsPage" onclick="openFriendsHome(event)" title="Friends">👥 <span>Friends</span></a>
+    <a href="#messagesPage" onclick="openMessagesHome(event)" title="Messages">💬 <span>Messages</span></a>
+    <a href="#featurePage" onclick="openFeaturePage('Reels',event)" title="Reels">🎬 <span>Reels</span></a>
+    <a href="#notificationsPage" onclick="openNotifications(event)" title="Notifications">🔔 <span id="notificationBadge"></span></a>
+    <a href="#menuPage" onclick="openMenuPage(event)" title="Menu">☰ <span>Menu</span></a>
+    <a href="#profilePage" onclick="openProfileSettings(event)" id="topProfileLink" aria-label="Open my profile" style="display:flex;align-items:center;gap:7px"><img id="topProfileAvatar" class="avatar" src="" alt="" style="width:34px;height:34px;border:2px solid #e4e6eb;display:none"><span id="topProfileName">Profile</span></a>
+  </nav>
 </header>
 <main>
 <div class="card auth-card" id="auth">
@@ -175,7 +238,17 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
 </aside>
 <section class="fb-center">
   <div class="welcome-row"><h2 id="welcome"></h2></div>
-  <div class="card create-post-card"><h3>Create a post</h3><textarea id="postContent" placeholder="What's on your mind?" rows="3"></textarea><label for="postMedia" class="muted" style="display:block;margin:10px 0 6px">Add a photo or video</label><input id="postMedia" type="file" accept="image/*,video/mp4,video/webm,video/quicktime"><small id="postMediaHint" class="muted">Photos and videos up to 50 MB</small><button onclick="createPost()">Post</button></div>
+  <section class="stories-strip" aria-label="Stories">
+    <button type="button" class="story-tile create-story" onclick="openFeaturePage('Stories')"><span class="story-plus">＋</span><strong>Create story</strong></button>
+    <button type="button" class="story-tile story-placeholder" onclick="openFriendsHome()"><span class="story-art">👥</span><strong>Find friends</strong></button>
+  </section>
+  <div class="card create-post-card">
+    <div class="composer-top"><img id="composerAvatar" class="avatar" alt="" src=""><textarea id="postContent" placeholder="What's on your mind?" rows="2"></textarea></div>
+    <div class="composer-tools"><label for="postMedia">🖼️ Photo / Video</label><span class="muted">Up to 50 MB</span></div>
+    <input id="postMedia" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" style="margin-top:8px">
+    <small id="postMediaHint" class="muted">Photos and videos up to 50 MB</small><button onclick="createPost()">Post</button>
+  </div>
+  <div class="card create-post-card legacy-composer-hidden" style="display:none"><h3>Create a post</h3><textarea id="postContent" placeholder="What's on your mind?" rows="3"></textarea><label for="postMedia" class="muted" style="display:block;margin:10px 0 6px">Add a photo or video</label><input id="postMedia" type="file" accept="image/*,video/mp4,video/webm,video/quicktime"><small id="postMediaHint" class="muted">Photos and videos up to 50 MB</small><button onclick="createPost()">Post</button></div>
   <h2 class="feed-heading">News Feed</h2>
   <div id="feed">Loading posts...</div>
   <section class="public-profile-card" id="publicProfileCard" style="display:none">
@@ -221,6 +294,53 @@ main{max-width:1440px!important;display:block!important;padding:20px!important}
     <input type="file" id="avatarFile" accept="image/*"><button onclick="uploadAvatar()">Upload Photo</button>
     <img id="avatarPreview" width="110" style="border-radius:50%;display:none;">
   </div>
+</section>
+<section class="app-page" id="menuPage" style="display:none">
+  <div class="page-title-row"><button class="back-link" onclick="openHome(event)">‹</button><h2>Menu</h2></div>
+  <button class="menu-profile-card" onclick="openProfileSettings(event)"><img id="menuProfileAvatar" class="avatar" alt="" src=""><span><strong id="menuProfileName">Your profile</strong><small>View your profile</small></span><b>⌄</b></button>
+  <div class="menu-grid">
+    <button class="menu-tile wide" onclick="openFeaturePage('Invite friends')"><span>❤️</span>Invite friends</button>
+    <button class="menu-tile" onclick="openMessagesHome(event)"><span>💬</span>Messages</button>
+    <button class="menu-tile" onclick="openFeaturePage('Groups')"><span>👥</span>Groups</button>
+    <button class="menu-tile" onclick="openFriendsHome(event)"><span>🧑‍🤝‍🧑</span>Friends</button>
+    <button class="menu-tile" onclick="openFeaturePage('Reels')"><span>🎬</span>Reels</button>
+    <button class="menu-tile" onclick="openFeaturePage('Marketplace')"><span>🏪</span>Marketplace</button>
+    <button class="menu-tile" onclick="openFeaturePage('Saved')"><span>🔖</span>Saved</button>
+    <button class="menu-tile" onclick="openFeaturePage('Memories')"><span>🕘</span>Memories</button>
+    <button class="menu-tile" onclick="openFeaturePage('Birthdays')"><span>🎁</span>Birthdays</button>
+    <button class="menu-tile" onclick="openFeaturePage('Events')"><span>🗓️</span>Events</button>
+    <button class="menu-tile" onclick="openHome(event)"><span>📰</span>Feeds</button>
+    <button class="menu-tile" onclick="openFeaturePage('Videos')"><span>▶️</span>Videos</button>
+  </div>
+  <button class="menu-section-toggle" onclick="openSettingsPage(event)">⚙️ Settings &amp; privacy <span>⌄</span></button>
+  <button class="menu-section-toggle" onclick="openFeaturePage('Help & support')">❔ Help &amp; support <span>⌄</span></button>
+  <button class="menu-section-toggle logout-menu" onclick="logout()">↪ Log out</button>
+</section>
+<section class="app-page" id="settingsPage" style="display:none">
+  <div class="page-title-row"><button class="back-link" onclick="openMenuPage(event)">‹</button><h2>Settings &amp; privacy</h2></div>
+  <p class="muted">Manage your Vin App experience, account and privacy.</p>
+  <h3 class="settings-heading">Your account</h3>
+  <button class="settings-row" onclick="openProfileSettings(event)">👤 <span><strong>Profile details</strong><small>Update your name, bio and profile photo</small></span>›</button>
+  <button class="settings-row" onclick="openFeaturePage('Password and security')">🔐 <span><strong>Password and security</strong><small>Keep your account secure</small></span>›</button>
+  <h3 class="settings-heading">Preferences</h3>
+  <label class="settings-row"><span>🌙 <span><strong>Dark mode</strong><small>Use a darker appearance</small></span></span><input id="darkModeToggle" type="checkbox" onchange="toggleDarkMode(this.checked)"></label>
+  <label class="settings-row"><span>📶 <span><strong>Data saver</strong><small>Reduce automatic media loading</small></span></span><input id="dataSaverToggle" type="checkbox" onchange="toggleDataSaver(this.checked)"></label>
+  <button class="settings-row" onclick="openNotifications(event)">🔔 <span><strong>Notifications</strong><small>View your latest notifications</small></span>›</button>
+  <button class="settings-row" onclick="openFeaturePage('Language and region')">🌐 <span><strong>Language and region</strong><small>Choose your display language</small></span>›</button>
+  <h3 class="settings-heading">Audience and visibility</h3>
+  <button class="settings-row" onclick="openFeaturePage('Privacy')">🔒 <span><strong>Privacy checkup</strong><small>Review who can see your content</small></span>›</button>
+  <button class="settings-row" onclick="openFeaturePage('Profile and tagging')">🏷️ <span><strong>Profile and tagging</strong><small>Manage profile visibility and tags</small></span>›</button>
+  <button class="settings-row" onclick="openFeaturePage('Blocking')">🚫 <span><strong>Blocking</strong><small>Manage blocked accounts</small></span>›</button>
+  <button class="settings-row" onclick="openFeaturePage('Active status')">🟢 <span><strong>Active status</strong><small>Control your online presence</small></span>›</button>
+  <h3 class="settings-heading">Your activity</h3>
+  <button class="settings-row" onclick="openFeaturePage('Activity log')">☷ <span><strong>Activity log</strong><small>Review your activity</small></span>›</button>
+  <button class="settings-row" onclick="openFeaturePage('Terms of Service')">📄 <span><strong>Terms of Service</strong></span>›</button>
+  <button class="settings-row" onclick="openFeaturePage('Privacy Policy')">🔏 <span><strong>Privacy Policy</strong></span>›</button>
+  <button class="settings-row logout-menu" onclick="logout()">↪ <span><strong>Log out</strong></span></button>
+</section>
+<section class="app-page" id="featurePage" style="display:none">
+  <div class="page-title-row"><button class="back-link" onclick="openMenuPage(event)">‹</button><h2 id="featureTitle">Vin App</h2></div>
+  <div id="featureContent" class="feature-content"></div>
 </section>
 </div>
 </main>
@@ -323,6 +443,8 @@ async function loadAvatar(){
   if(side){side.src=data.avatar_url;}
   const top=document.getElementById('topProfileAvatar');
   if(top){top.src=data.avatar_url;top.style.display='block';}
+   const composer=document.getElementById('composerAvatar');if(composer)composer.src=data.avatar_url;
+   const menuAvatar=document.getElementById('menuProfileAvatar');if(menuAvatar)menuAvatar.src=data.avatar_url;
  }
 }
  function showApp(user){
@@ -331,6 +453,7 @@ async function loadAvatar(){
  document.getElementById('app').style.display='block';
  document.getElementById('welcome').textContent="Welcome to Vin App!";
  document.getElementById('topProfileName').textContent=user.user_metadata?.username || user.email?.split('@')[0] || 'Profile';
+  const menuName=document.getElementById('menuProfileName');if(menuName)menuName.textContent=user.user_metadata?.username || user.email?.split('@')[0] || 'Your profile';
 
  loadAvatar();
  loadPosts();
@@ -836,8 +959,8 @@ async function markAllNotificationsRead(){
  if(error){alert(error.message);return;}
  await loadNotifications();
 }
-function hideAppPages(){
- ['friendsPage','messagesPage','notificationsPage','profilePage'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
+function openMenuPage(event){\n if(event)event.preventDefault();document.querySelector('.fb-layout').style.display='none';hideAppPages();document.getElementById('menuPage').style.display='block';loadAvatar();window.scrollTo({top:0,behavior:'smooth'});\n}\nfunction openSettingsPage(event){\n if(event)event.preventDefault();document.querySelector('.fb-layout').style.display='none';hideAppPages();document.getElementById('settingsPage').style.display='block';window.scrollTo({top:0,behavior:'smooth'});\n}\nfunction openFeaturePage(name,event){\n if(event)event.preventDefault();document.querySelector('.fb-layout').style.display='none';hideAppPages();const page=document.getElementById('featurePage');page.style.display='block';document.getElementById('featureTitle').textContent=name;const area=document.getElementById('featureContent');\n const descriptions={Stories:'Share a photo or moment with your friends. Story publishing will be connected when the stories database feature is added.',Groups:'Find and connect with people around shared interests. Group creation and membership are planned as a separate feature.',Reels:'Watch short videos shared on Vin App. Videos already posted in the News Feed can be played there.',Videos:'Browse video posts shared by people on Vin App. Open the Home feed to watch the latest videos.',Marketplace:'A place to discover items people share for sale. Marketplace listings and messaging need their own feature setup.',Saved:'Your saved posts will appear here when the save feature is added.',Memories:'Look back on moments and posts from your time on Vin App. Memories need a dedicated archive feature.',Birthdays:'Birthday reminders will appear here when birthday details are added to profiles.',Events:'Discover and organize events with your friends. Event creation needs a dedicated events feature.', 'Invite friends':'Find people you know by using the search bar at the top of Vin App, then send them a friend request.', 'Help & support':'Need help? Use the existing profile, friends, messages and notifications sections, or contact the Vin App administrator.', 'Password and security':'Your account password is managed securely through the sign-in provider. Use the password reset option on the login screen if needed.',Privacy:'Review what you share and avoid posting private information. More audience controls can be added as the privacy system is built.', 'Language and region':'Vin App currently follows your device and browser language settings.', 'Profile and tagging':'Profile and tagging controls are not connected yet.',Blocking:'Account blocking controls are not connected yet.', 'Active status':'Online status controls are not connected yet.', 'Activity log':'Your account activity history will appear here when the activity log feature is added.', 'Terms of Service':'Vin App terms of service will be published here.', 'Privacy Policy':'Vin App privacy policy will be published here.'};\n area.textContent=descriptions[name]||'This section is ready for its feature setup.';window.scrollTo({top:0,behavior:'smooth'});\n}\nfunction toggleDarkMode(enabled){document.body.classList.toggle('vin-dark',enabled);}\nfunction toggleDataSaver(enabled){document.body.classList.toggle('data-saver',enabled);document.querySelectorAll('#feed video').forEach(v=>{if(enabled)v.preload='none';else v.preload='metadata';});}\nfunction hideAppPages(){
+ ['friendsPage','messagesPage','notificationsPage','profilePage','menuPage','settingsPage','featurePage'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
 }
 function openNotifications(event){
  if(event)event.preventDefault();
