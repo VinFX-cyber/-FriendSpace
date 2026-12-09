@@ -519,7 +519,7 @@ async function loadStories(){
  const strip=document.getElementById('storiesStrip');if(!strip||!currentUser)return;
  const {data,error}=await db.from('posts').select('id,user_id,content,media_url,media_type,created_at').like('content','[VIN_STORY] %').gte('created_at',new Date(Date.now()-86400000).toISOString()).order('created_at',{ascending:false});
  if(error)return;
- strip.innerHTML='<button type="button" class="story-tile create-story" onclick="openFeaturePage(\\'Stories\\')"><span class="story-plus">＋</span><strong>Create story</strong></button>';
+ strip.innerHTML='<button type="button" class="story-tile create-story" onclick="openFeaturePage(\'Stories\')"><span class="story-plus">＋</span><strong>Create story</strong></button>';
  for(const story of (data||[])){
   const {data:profile}=await db.from('profiles').select('username,full_name').eq('id',story.user_id).maybeSingle();
   const tile=document.createElement('button');tile.type='button';tile.className='story-tile story-placeholder';tile.style.backgroundImage='linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.72)),url('+JSON.stringify(story.media_url)+')';tile.style.backgroundSize='cover';tile.style.backgroundPosition='center';tile.onclick=()=>viewStory(story.id);
@@ -536,7 +536,7 @@ async function loadStoryViewer(){
   const {data:profile}=await db.from('profiles').select('username,full_name').eq('id',story.user_id).maybeSingle();
   const card=document.createElement('article');card.className='post';
   const heading=document.createElement('strong');heading.textContent=(profile?.full_name||profile?.username||'Vin App user')+' · '+new Date(story.created_at).toLocaleString();
-  const caption=document.createElement('p');caption.textContent=(story.content||'').replace(/^\\[VIN_STORY\\] /,'');card.append(heading,caption);
+  const caption=document.createElement('p');caption.textContent=(story.content||'').replace(/^\[VIN_STORY\] /,'');card.append(heading,caption);
   if(story.media_type==='video'){const v=document.createElement('video');v.src=story.media_url;v.controls=true;v.playsInline=true;v.style.width='100%';card.appendChild(v);}
   else{const img=document.createElement('img');img.src=story.media_url;img.alt='Story';img.style.width='100%';card.appendChild(img);}
   area.appendChild(card);
