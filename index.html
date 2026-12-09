@@ -544,6 +544,35 @@ async function loadStoryViewer(){
 }
 async function viewStory(id){openFeaturePage('Stories');await loadStoryViewer();const card=document.querySelector('#storyViewerList article');if(card)card.scrollIntoView({behavior:'smooth',block:'start'});}
 
+
+function savedPostKey(){return 'vinSavedPosts_'+(currentUser?.id||'guest');}
+function getSavedPostIds(){try{return JSON.parse(localStorage.getItem(savedPostKey())||'[]');}catch(e){return [];}}
+function isPostSaved(id){return getSavedPostIds().includes(id);}
+function toggleSavedPost(id,button){
+ let ids=getSavedPostIds();
+ if(ids.includes(id))ids=ids.filter(x=>x!==id);else ids.unshift(id);
+ try{localStorage.setItem(savedPostKey(),JSON.stringify(ids));}catch(e){alert('Could not save this post on this device.');return;}
+ if(button)button.textContent=ids.includes(id)?'🔖 Saved':'🔖 Save';
+}
+async function loadSavedPosts(){
+ const area=document.getElementById('savedPostsList');if(!area||!currentUser)return;
+ const ids=getSavedPostIds();if(!ids.length){area.textContent='You have not saved any posts yet.';return;}
+ const {data,error}=await db.from('posts').select('*').in('id',ids);
+ if(error){area.textContent='Could not load saved posts: '+error.message;return;}
+ area.innerHTML='';
+ const posts=(data||[]).filter(p=>!(p.content||'').startsWith('[VIN_STORY] ')).sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));
+ if(!posts.length){area.textContent='Your saved posts are no longer available.';return;}
+ for(const post of posts){
+  const {data:profile}=await db.from('profiles').select('username,full_name').eq('id',post.user_id).maybeSingle();
+  const card=document.createElement('article');card.className='post';
+  const author=document.createElement('strong');author.textContent=profile?.full_name||profile?.username||'Vin App user';
+  const content=document.createElement('p');content.textContent=post.content||'';
+  card.append(author,content);
+  if(post.media_url){if(post.media_type==='video'){const v=document.createElement('video');v.src=post.media_url;v.controls=true;v.playsInline=true;v.style.width='100%';card.appendChild(v);}else{const img=document.createElement('img');img.src=post.media_url;img.alt='Saved post';img.style.width='100%';card.appendChild(img);}}
+  const remove=document.createElement('button');remove.type='button';remove.textContent='Remove saved post';remove.onclick=()=>{toggleSavedPost(post.id,null);loadSavedPosts();};card.appendChild(remove);area.appendChild(card);
+ }
+}
+
 async function loadPosts(){
  const {data,error}=await db.from('posts').select('*').order('created_at',{ascending:false});
  if(error){document.getElementById('feed').textContent=error.message;return;}
@@ -597,7 +626,8 @@ async function loadPosts(){
   const commentLabel=document.createElement('button');
   commentLabel.type='button';
   commentLabel.textContent='💬 Comments ('+(comments?.length||0)+')';
-  actions.append(likeButton,commentLabel);
+  const saveButton=document.createElement('button');saveButton.type='button';saveButton.textContent=isPostSaved(post.id)?'🔖 Saved':'🔖 Save';saveButton.onclick=()=>toggleSavedPost(post.id,saveButton);
+  actions.append(likeButton,commentLabel,saveButton);
   const commentOverlay=document.createElement('section');
   commentOverlay.className='comments-fullscreen';
   commentOverlay.style.display='none';
@@ -1011,6 +1041,7 @@ function openSettingsPage(event){
 }
 function openFeaturePage(name,event){
  if(event)event.preventDefault();document.querySelector('.fb-layout').style.display='none';hideAppPages();const page=document.getElementById('featurePage');page.style.display='block';document.getElementById('featureTitle').textContent=name;const area=document.getElementById('featureContent');
+ if(name==='Saved'){area.innerHTML='<p class="muted">Posts you save are kept in your browser on this device.</p><div id="savedPostsList">Loading saved posts...</div>';loadSavedPosts();window.scrollTo({top:0,behavior:'smooth'});return;}
  if(name==='Reels'||name==='Videos'){area.innerHTML='<p class="muted">Videos shared on Vin App</p><div id="videoFeed">Loading videos...</div>';loadVideoFeed();window.scrollTo({top:0,behavior:'smooth'});return;}
  if(name==='Stories'){area.innerHTML='<p class="muted">Stories remain visible for 24 hours.</p><div class="card"><textarea id="storyCaption" rows="2" placeholder="Add a caption (optional)"></textarea><input id="storyMedia" type="file" accept="image/*,video/mp4,video/webm,video/quicktime"><small class="muted">Photo or video, up to 50 MB.</small><button type="button" onclick="createStory()">Share story</button></div><div id="storyViewerList">Loading stories...</div>';loadStoryViewer();window.scrollTo({top:0,behavior:'smooth'});return;}
  const descriptions={Stories:'Share a photo or moment with your friends. Story publishing will be connected when the stories database feature is added.',Groups:'Find and connect with people around shared interests. Group creation and membership are planned as a separate feature.',Reels:'Watch short videos shared on Vin App. Videos already posted in the News Feed can be played there.',Videos:'Browse video posts shared by people on Vin App. Open the Home feed to watch the latest videos.',Marketplace:'A place to discover items people share for sale. Marketplace listings and messaging need their own feature setup.',Saved:'Your saved posts will appear here when the save feature is added.',Memories:'Look back on moments and posts from your time on Vin App. Memories need a dedicated archive feature.',Birthdays:'Birthday reminders will appear here when birthday details are added to profiles.',Events:'Discover and organize events with your friends. Event creation needs a dedicated events feature.', 'Invite friends':'Find people you know by using the search bar at the top of Vin App, then send them a friend request.', 'Help & support':'Need help? Use the existing profile, friends, messages and notifications sections, or contact the Vin App administrator.', 'Password and security':'Your account password is managed securely through the sign-in provider. Use the password reset option on the login screen if needed.',Privacy:'Review what you share and avoid posting private information. More audience controls can be added as the privacy system is built.', 'Language and region':'Vin App currently follows your device and browser language settings.', 'Profile and tagging':'Profile and tagging controls are not connected yet.',Blocking:'Account blocking controls are not connected yet.', 'Active status':'Online status controls are not connected yet.', 'Activity log':'Your account activity history will appear here when the activity log feature is added.', 'Terms of Service':'Vin App terms of service will be published here.', 'Privacy Policy':'Vin App privacy policy will be published here.'};
