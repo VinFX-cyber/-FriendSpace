@@ -585,6 +585,13 @@ async function searchVinMusic(){
    const preview=document.createElement('button');preview.type='button';preview.className='secondary music-preview-button';preview.textContent='▶ Preview';
    const choose=document.createElement('button');choose.type='button';choose.className='music-use-button';choose.textContent='Use song';
    preview.onclick=async()=>{
+    const currentPlayer=row.querySelector('audio[data-vin-preview]');
+    if(currentPlayer){
+     if(!currentPlayer.paused){currentPlayer.pause();return;}
+     try{await currentPlayer.play();}catch(e){const note=row.querySelector('.vin-preview-player .music-credit');if(note)note.textContent='Tap the play control below to listen.';}
+     return;
+    }
+    if(row.querySelector('.vin-preview-player iframe')){row.querySelector('.vin-preview-player').remove();preview.textContent='▶ Preview';return;}
     box.querySelectorAll('audio[data-vin-preview]').forEach(a=>{a.pause();a.currentTime=0;});
     box.querySelectorAll('.vin-preview-player').forEach(p=>p.remove());
     box.querySelectorAll('.music-preview-button').forEach(b=>{b.textContent='▶ Preview';b.disabled=false;});
