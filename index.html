@@ -517,14 +517,14 @@ async function searchVinMusic(){
    const credit=document.createElement('small');credit.className='music-credit';credit.textContent=track.credit||'Music by SoundFreely — soundfreely.com';
    info.append(title,meta,credit);
    const preview=document.createElement('button');preview.type='button';preview.className='secondary';preview.textContent='▶ Preview';
-   preview.onclick=()=>{const old=box.querySelector('audio[data-preview]');if(old){old.pause();old.remove();}const audio=document.createElement('audio');audio.controls=true;audio.preload='auto';audio.dataset.preview='1';audio.src=track.streamUrl||'';audio.style.width='100%';audio.style.display='block';info.appendChild(audio);audio.load();if(!track.streamUrl){preview.textContent='Preview unavailable';return;}audio.play().then(()=>{preview.textContent='❚❚ Playing';}).catch(()=>{preview.textContent='Tap play below';});audio.onerror=()=>{preview.textContent='Preview unavailable';};};
+   preview.onclick=()=>{const old=box.querySelector('iframe[data-preview]');if(old)old.remove();if(!track.slug){preview.textContent='Preview unavailable';return;}const player=document.createElement('iframe');player.dataset.preview='1';player.src='https://soundfreely.com/embed/'+encodeURIComponent(track.slug);player.title='Preview '+(track.title||'music');player.allow='autoplay; encrypted-media';player.loading='lazy';player.style.cssText='display:block;width:100%;height:152px;border:0;border-radius:12px;margin-top:10px';info.appendChild(player);preview.textContent='Preview player ready';};
    const choose=document.createElement('button');choose.type='button';choose.textContent='Use song';
    choose.onclick=()=>{const chosen={...track,credit:track.credit||'Music by SoundFreely — soundfreely.com'};if(vinMusicTarget==='story'){vinSelectedStoryMusic=chosen;const label=document.getElementById('storyMusicSelected');if(label)label.textContent='🎵 '+chosen.title;}else if(vinMusicTarget==='reel'){vinSelectedReelMusic=chosen;const label=document.getElementById('reelMusicSelected');if(label)label.textContent='🎵 '+chosen.title;}else{vinSelectedPostMusic=chosen;const label=document.getElementById('postMusicSelected');if(label)label.textContent='🎵 '+chosen.title;}closeMusicPicker();};
    row.append(info,preview,choose);box.appendChild(row);
   }
  }catch(error){box.textContent=error.message+' Check your internet connection and try again.';}
 }
-function vinAppendMusicPlayer(parent,track){
+async function deleteVinPost(postId){\n if(!currentUser)return alert('Please log in first.');\n if(!confirm('Delete this post or Reel permanently?'))return;\n const {error}=await db.from('posts').delete().eq('id',postId).eq('user_id',currentUser.id);\n if(error){alert('Could not delete this post: '+error.message);return;}\n alert('Your post has been deleted.');\n await loadPosts();\n const reels=document.getElementById('reelsFeed');if(reels)await loadReels();\n const videos=document.getElementById('videoFeed');if(videos)await loadVideoFeed();\n}\n\nfunction vinAppendMusicPlayer(parent,track){
  if(!track?.streamUrl)return;
  const wrap=document.createElement('div');wrap.className='vin-music-attached';wrap.style.cssText='padding:12px;margin:10px 0;background:#f0f2f5;border-radius:12px;color:#1c1e21';
  const label=document.createElement('strong');label.textContent='🎵 '+(track.title||'Music');
@@ -688,7 +688,7 @@ async function loadPosts(){
   commentLabel.type='button';
   commentLabel.textContent='💬 Comments ('+(comments?.length||0)+')';
   const saveButton=document.createElement('button');saveButton.type='button';saveButton.textContent=isPostSaved(post.id)?'🔖 Saved':'🔖 Save';saveButton.onclick=()=>toggleSavedPost(post.id,saveButton);
-  actions.append(likeButton,commentLabel,saveButton);
+  actions.append(likeButton,commentLabel,saveButton);\n   if(currentUser&&post.user_id===currentUser.id){const deleteButton=document.createElement('button');deleteButton.type='button';deleteButton.textContent='🗑️ Delete';deleteButton.onclick=()=>deleteVinPost(post.id);actions.appendChild(deleteButton);}
   const commentOverlay=document.createElement('section');
   commentOverlay.className='comments-fullscreen';
   commentOverlay.style.display='none';
@@ -1135,7 +1135,7 @@ async function loadReels(){
   const heading=document.createElement('strong');heading.textContent=profile?.full_name||profile?.username||'Vin App user';
   const caption=document.createElement('p');caption.textContent=vinVisibleText(post.content);
   const video=document.createElement('video');video.className='post-media';video.src=post.media_url;video.controls=true;video.playsInline=true;video.preload='metadata';
-  card.append(heading,caption,video);const music=vinExtractMusic(post.content);if(music)vinAppendMusicPlayer(card,music);area.appendChild(card);
+  card.append(heading,caption,video);const music=vinExtractMusic(post.content);if(music)vinAppendMusicPlayer(card,music);if(currentUser&&post.user_id===currentUser.id){const del=document.createElement('button');del.type='button';del.textContent='🗑️ Delete Reel';del.onclick=()=>deleteVinPost(post.id);card.appendChild(del);}area.appendChild(card);
  }
 }
 
