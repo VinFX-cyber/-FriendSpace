@@ -272,6 +272,9 @@ body.vin-dark .composer-top textarea{background:#3a3b3c;color:#e4e6eb}
  .music-track-row .music-use-button{grid-column:2;}
  .music-track-row .music-preview-button{grid-column:2;}
 }
+
+#musicPickerResults{min-height:180px}
+.music-track-row .vin-preview-player iframe{display:block;width:100%;height:152px;border:0;border-radius:12px}
 </style>
 </head>
 <body>
@@ -558,22 +561,22 @@ function openMusicPicker(target){
 }
 function closeMusicPicker(){const modal=document.getElementById('musicPickerBackdrop');modal.querySelectorAll('audio[data-vin-preview]').forEach(a=>a.pause());modal.style.display='none';}
 async function searchVinMusic(){
- const q=document.getElementById('musicSearchInput').value.trim(),box=document.getElementById('musicPickerResults');
+ const input=document.getElementById('musicSearchInput'),box=document.getElementById('musicPickerResults');
  if(!box)return;
- box.textContent='Searching music...';
- const controller=new AbortController();
- const timeout=setTimeout(()=>controller.abort(),15000);
- try{
-  const url='https://soundfreely.com/api/v1/tracks?limit=18&sort=popular'+(q?'&q='+encodeURIComponent(q):'');
-  const response=await fetch(url,{signal:controller.signal,headers:{'Accept':'application/json'}});
-  if(!response.ok){
-   if(response.status===429)throw new Error('Music search is busy. Please wait a moment and try again.');
-   throw new Error('Music library returned an error ('+response.status+'). Please try again.');
-  }
-  const result=await response.json();
-  const tracks=Array.isArray(result.data)?result.data:[];
+ const q=(input?.value||'').trim().toLowerCase();
+ const fallback=[
+  {title:'Dust On Old Polaroids',slug:'dust-on-old-polaroids',durationSec:135,category:{name:'Lo-fi & Chill'},credit:'Music: “Dust On Old Polaroids” by SoundFreely — soundfreely.com'},
+  {title:'Coffee Cup Dreams',slug:'coffee-cup-dreams',durationSec:135,category:{name:'Lo-fi & Chill'},credit:'Music: “Coffee Cup Dreams” by SoundFreely — soundfreely.com'},
+  {title:'Quiet Hours',slug:'quiet-hours',durationSec:217,category:{name:'Lo-fi & Chill'},credit:'Music: “Quiet Hours” by SoundFreely — soundfreely.com'},
+  {title:'Midnight Reverie',slug:'midnight-reverie',durationSec:200,category:{name:'Lo-fi & Chill'},credit:'Music: “Midnight Reverie” by SoundFreely — soundfreely.com'},
+  {title:'Cozy Christmas Serenade',slug:'cozy-christmas-serenade',durationSec:210,category:{name:'Christmas'},credit:'Music: “Cozy Christmas Serenade” by SoundFreely — soundfreely.com'},
+  {title:'Evergreen Lounge',slug:'evergreen-lounge',durationSec:270,category:{name:'Christmas'},credit:'Music: “Evergreen Lounge” by SoundFreely — soundfreely.com'},
+  {title:'Under the Mistletoe Glow',slug:'under-the-mistletoe-glow',durationSec:173,category:{name:'Christmas'},credit:'Music: “Under the Mistletoe Glow” by SoundFreely — soundfreely.com'},
+  {title:'Swingin’ Sleigh Bells',slug:'swingin-sleigh-bells',durationSec:151,category:{name:'Christmas'},credit:'Music: “Swingin’ Sleigh Bells” by SoundFreely — soundfreely.com'}
+ ];
+ function renderTracks(tracks){
   box.innerHTML='';
-  if(!tracks.length){box.textContent='No tracks found. Try another song, mood or genre.';return;}
+  if(!tracks.length){box.textContent='No songs found. Try another search.';return;}
   for(const track of tracks){
    const row=document.createElement('div');row.className='music-track-row';
    const info=document.createElement('div');info.className='music-track-info';
@@ -585,50 +588,53 @@ async function searchVinMusic(){
    const preview=document.createElement('button');preview.type='button';preview.className='secondary music-preview-button';preview.textContent='▶ Preview';
    const choose=document.createElement('button');choose.type='button';choose.className='music-use-button';choose.textContent='Use song';
    preview.onclick=async()=>{
-    const currentPlayer=row.querySelector('audio[data-vin-preview]');
-    if(currentPlayer){
-     if(!currentPlayer.paused){currentPlayer.pause();return;}
-     try{await currentPlayer.play();}catch(e){const note=row.querySelector('.vin-preview-player .music-credit');if(note)note.textContent='Tap the play control below to listen.';}
-     return;
-    }
-    if(row.querySelector('.vin-preview-player iframe')){row.querySelector('.vin-preview-player').remove();preview.textContent='▶ Preview';return;}
+    const current=row.querySelector('audio[data-vin-preview]');
+    if(current){if(!current.paused){current.pause();return;}try{await current.play();}catch(e){}return;}
+    if(row.querySelector('.vin-preview-player')){row.querySelector('.vin-preview-player').remove();preview.textContent='▶ Preview';return;}
     box.querySelectorAll('audio[data-vin-preview]').forEach(a=>{a.pause();a.currentTime=0;});
     box.querySelectorAll('.vin-preview-player').forEach(p=>p.remove());
-    box.querySelectorAll('.music-preview-button').forEach(b=>{b.textContent='▶ Preview';b.disabled=false;});
+    box.querySelectorAll('.music-preview-button').forEach(b=>b.textContent='▶ Preview');
+    const wrap=document.createElement('div');wrap.className='vin-preview-player';
     if(track.streamUrl){
-     const playerWrap=document.createElement('div');playerWrap.className='vin-preview-player';
-     const player=document.createElement('audio');player.dataset.vinPreview='1';player.controls=true;player.preload='none';player.src=track.streamUrl;
-     const status=document.createElement('small');status.className='music-credit';status.textContent='Loading preview...';
-     player.addEventListener('canplay',()=>{status.textContent='Ready to play';});
-     player.addEventListener('playing',()=>{status.textContent='Now playing preview';preview.textContent='Ⅱ Pause';});
-     player.addEventListener('pause',()=>{if(!player.ended)preview.textContent='▶ Preview';});
-     player.addEventListener('ended',()=>{preview.textContent='▶ Preview';status.textContent='Preview finished';});
-     player.addEventListener('error',()=>{status.textContent='This preview could not be played. Try another track.';preview.textContent='Preview unavailable';});
-     playerWrap.append(player,status);row.appendChild(playerWrap);preview.textContent='Loading...';
-     try{await player.play();}catch(e){status.textContent='Tap the play control below to listen.';preview.textContent='▶ Preview';}
+     const audio=document.createElement('audio');audio.dataset.vinPreview='1';audio.controls=true;audio.preload='none';audio.src=track.streamUrl;
+     const status=document.createElement('small');status.className='music-credit';status.textContent='Tap play to listen.';
+     audio.addEventListener('playing',()=>{status.textContent='Now playing';preview.textContent='Ⅱ Pause';});
+     audio.addEventListener('pause',()=>{preview.textContent='▶ Preview';});
+     audio.addEventListener('error',()=>{status.textContent='Preview unavailable. Try the embedded player.';});
+     wrap.append(audio,status);row.appendChild(wrap);preview.textContent='Loading...';
+     try{await audio.play();}catch(e){status.textContent='Tap the play control below to listen.';preview.textContent='▶ Preview';}
     }else if(track.slug){
-     const playerWrap=document.createElement('div');playerWrap.className='vin-preview-player';
-     const frame=document.createElement('iframe');frame.src='https://soundfreely.com/embed/'+encodeURIComponent(track.slug);frame.title='Preview '+(track.title||'music');frame.allow='autoplay; encrypted-media';frame.loading='lazy';frame.style.cssText='width:100%;height:152px;border:0;border-radius:12px';
-     playerWrap.appendChild(frame);row.appendChild(playerWrap);preview.textContent='Preview opened';
-    }else{
-     preview.textContent='Preview unavailable';
-    }
+     const frame=document.createElement('iframe');frame.src='https://soundfreely.com/embed/'+encodeURIComponent(track.slug);frame.title='Preview '+track.title;frame.allow='autoplay; encrypted-media';frame.loading='lazy';frame.style.cssText='width:100%;height:152px;border:0;border-radius:12px';
+     wrap.appendChild(frame);row.appendChild(wrap);preview.textContent='Preview opened';
+    }else{preview.textContent='Preview unavailable';}
    };
    choose.onclick=()=>{
-    const chosen={...track,credit:track.credit||'Music by SoundFreely — soundfreely.com'};
-    if(vinMusicTarget==='story'){
-     vinSelectedStoryMusic=chosen;const label=document.getElementById('storyMusicSelected');if(label)label.textContent='🎵 '+chosen.title;
-    }else if(vinMusicTarget==='reel'){
-     vinSelectedReelMusic=chosen;const label=document.getElementById('reelMusicSelected');if(label)label.textContent='🎵 '+chosen.title;
-    }else{
-     vinSelectedPostMusic=chosen;const label=document.getElementById('postMusicSelected');if(label)label.textContent='🎵 '+chosen.title;
-    }
+    const chosen={...track,credit:track.credit||'Music by SoundFreely — soundfreely.com',url:track.url||('https://soundfreely.com/music/'+track.slug)};
+    if(vinMusicTarget==='story'){vinSelectedStoryMusic=chosen;const label=document.getElementById('storyMusicSelected');if(label)label.textContent='🎵 '+chosen.title;}
+    else if(vinMusicTarget==='reel'){vinSelectedReelMusic=chosen;const label=document.getElementById('reelMusicSelected');if(label)label.textContent='🎵 '+chosen.title;}
+    else{vinSelectedPostMusic=chosen;const label=document.getElementById('postMusicSelected');if(label)label.textContent='🎵 '+chosen.title;}
     closeMusicPicker();
    };
    row.append(info,preview,choose);box.appendChild(row);
   }
+ }
+ const localMatches=fallback.filter(t=>!q||(t.title+' '+t.category.name).toLowerCase().includes(q));
+ renderTracks(localMatches);
+ const note=document.createElement('p');note.className='music-credit';note.textContent='Free tracks from SoundFreely. Loading the full music library…';box.appendChild(note);
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
+ try{
+  const url='https://soundfreely.com/api/v1/tracks?limit=30&sort=popular'+(q?'&q='+encodeURIComponent(q):'');
+  const response=await fetch(url,{signal:controller.signal,headers:{Accept:'application/json'}});
+  if(!response.ok)throw new Error('Music service returned '+response.status);
+  const result=await response.json();
+  const remote=Array.isArray(result.data)?result.data:[];
+  if(remote.length)renderTracks(remote);
+  else if(!localMatches.length)renderTracks([]);
+  const status=document.createElement('p');status.className='music-credit';status.textContent=remote.length?'Music library loaded.':'Showing available free tracks.';
+  box.appendChild(status);
  }catch(error){
-  box.textContent=error.name==='AbortError'?'Music search took too long. Check your connection and tap Search again.':(error.message||'Music could not be loaded. Please try again.');
+  const status=document.createElement('p');status.className='music-credit';status.textContent='Showing available free tracks. Full search is temporarily unavailable.';
+  box.appendChild(status);
  }finally{clearTimeout(timeout);}
 }
 async function deleteVinPost(postId){
@@ -643,13 +649,17 @@ async function deleteVinPost(postId){
 }
 
 function vinAppendMusicPlayer(parent,track){
- if(!track?.streamUrl)return;
+ if(!track)return;
  const wrap=document.createElement('div');wrap.className='vin-music-attached';wrap.style.cssText='padding:12px;margin:10px 0;background:#f0f2f5;border-radius:12px;color:#1c1e21';
  const label=document.createElement('strong');label.textContent='🎵 '+(track.title||'Music');
- const audio=document.createElement('audio');audio.controls=true;audio.preload='none';audio.src=track.streamUrl;audio.style.width='100%';
+ if(track.streamUrl){
+  const audio=document.createElement('audio');audio.controls=true;audio.preload='none';audio.src=track.streamUrl;audio.style.width='100%';wrap.appendChild(audio);
+ }else if(track.slug){
+  const frame=document.createElement('iframe');frame.src='https://soundfreely.com/embed/'+encodeURIComponent(track.slug);frame.title='Music: '+(track.title||'SoundFreely');frame.allow='autoplay; encrypted-media';frame.loading='lazy';frame.style.cssText='display:block;width:100%;height:152px;border:0;border-radius:12px';wrap.appendChild(frame);
+ }
  const credit=document.createElement('small');credit.className='music-credit';credit.textContent=track.credit||'Music by SoundFreely — soundfreely.com';
  const link=document.createElement('a');link.href=track.url||'https://soundfreely.com';link.target='_blank';link.rel='noopener noreferrer';link.textContent='Track details';
- wrap.append(label,audio,credit,link);parent.appendChild(wrap);
+ wrap.prepend(label);wrap.append(credit,link);parent.appendChild(wrap);
 }
 
 async function createPost(){
