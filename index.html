@@ -216,6 +216,25 @@ body.vin-dark .composer-top textarea{background:#3a3b3c;color:#e4e6eb}
 .music-track-row button,.music-picker button{cursor:pointer}
 .music-credit{font-size:12px;color:#65676b;margin-top:5px}
 .music-selected{font-size:13px;color:#1877f2;margin:6px 0}
+
+/* Final responsive polish */
+.music-track-row{align-items:flex-start;flex-wrap:wrap}
+.music-track-info{flex:1 1 180px}
+.music-track-row>button{flex:0 0 auto}
+.vin-preview-player{flex:1 0 100%;min-width:0}
+.vin-preview-player audio{width:100%;min-height:42px}
+@media(max-width:700px){
+ .site-header{display:flex;align-items:center}
+ .brand{flex:1 0 auto}
+ .header-search{order:3;display:flex;width:100%;flex:1 0 100%;max-width:none}
+ .header-links{order:2;width:100%;display:flex;justify-content:space-between;gap:2px}
+ .header-links a{min-width:0;flex:1;padding:5px 2px}
+ .music-picker-backdrop{padding:0;align-items:flex-end}
+ .music-picker{width:100%;max-height:92dvh;border-radius:18px 18px 0 0;padding:16px max(16px,env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+ .music-track-row{gap:8px}
+ .music-track-row>button{padding:9px 11px;font-size:13px}
+}
+
 </style>
 </head>
 <body>
@@ -500,7 +519,7 @@ function openMusicPicker(target){
  vinMusicTarget=target||'post';const modal=document.getElementById('musicPickerBackdrop');modal.style.display='flex';
  const input=document.getElementById('musicSearchInput');input.value='';searchVinMusic();
 }
-function closeMusicPicker(){document.getElementById('musicPickerBackdrop').style.display='none';}
+function closeMusicPicker(){const modal=document.getElementById('musicPickerBackdrop');modal.querySelectorAll('audio[data-vin-preview]').forEach(a=>a.pause());modal.style.display='none';}
 async function searchVinMusic(){
  const q=document.getElementById('musicSearchInput').value.trim(),box=document.getElementById('musicPickerResults');
  box.textContent='Searching music...';
@@ -517,8 +536,18 @@ async function searchVinMusic(){
    const credit=document.createElement('small');credit.className='music-credit';credit.textContent=track.credit||'Music by SoundFreely — soundfreely.com';
    info.append(title,meta,credit);
    const preview=document.createElement('button');preview.type='button';preview.className='secondary';preview.textContent='▶ Preview';
-   preview.onclick=()=>{const old=box.querySelector('iframe[data-preview]');if(old)old.remove();if(!track.slug){preview.textContent='Preview unavailable';return;}const player=document.createElement('iframe');player.dataset.preview='1';player.src='https://soundfreely.com/embed/'+encodeURIComponent(track.slug);player.title='Preview '+(track.title||'music');player.allow='autoplay; encrypted-media';player.loading='lazy';player.style.cssText='display:block;width:100%;height:152px;border:0;border-radius:12px;margin-top:10px';info.appendChild(player);preview.textContent='Preview player ready';};
-   const choose=document.createElement('button');choose.type='button';choose.textContent='Use song';
+   preview.onclick=async()=>{
+    box.querySelectorAll('audio[data-vin-preview]').forEach(a=>{a.pause();a.currentTime=0;});
+    box.querySelectorAll('.vin-preview-player').forEach(p=>p.remove());
+    if(!track.streamUrl){preview.textContent='Preview unavailable';return;}
+    const playerWrap=document.createElement('div');playerWrap.className='vin-preview-player';playerWrap.style.cssText='width:100%;margin-top:10px';
+    const player=document.createElement('audio');player.dataset.vinPreview='1';player.controls=true;player.preload='none';player.src=track.streamUrl;player.style.cssText='display:block;width:100%';
+    const status=document.createElement('small');status.className='music-credit';status.textContent='Tap play to listen to this track.';
+    player.addEventListener('error',()=>{status.textContent='This track preview could not be played. Try another track.';});
+    player.addEventListener('playing',()=>{status.textContent='Now playing preview';});
+    playerWrap.append(player,status);info.appendChild(playerWrap);preview.textContent='Preview loaded';
+    try{await player.play();}catch(e){status.textContent='Preview is ready. Tap the play button to start listening.';}
+   };
    choose.onclick=()=>{const chosen={...track,credit:track.credit||'Music by SoundFreely — soundfreely.com'};if(vinMusicTarget==='story'){vinSelectedStoryMusic=chosen;const label=document.getElementById('storyMusicSelected');if(label)label.textContent='🎵 '+chosen.title;}else if(vinMusicTarget==='reel'){vinSelectedReelMusic=chosen;const label=document.getElementById('reelMusicSelected');if(label)label.textContent='🎵 '+chosen.title;}else{vinSelectedPostMusic=chosen;const label=document.getElementById('postMusicSelected');if(label)label.textContent='🎵 '+chosen.title;}closeMusicPicker();};
    row.append(info,preview,choose);box.appendChild(row);
   }
@@ -1117,7 +1146,7 @@ function openFeaturePage(name,event){
  if(name==='Saved'){area.innerHTML='<p class="muted">Posts you save are kept in your browser on this device.</p><div id="savedPostsList">Loading saved posts...</div>';loadSavedPosts();window.scrollTo({top:0,behavior:'smooth'});return;}
  if(name==='Reels'){area.innerHTML='<p class="muted">Create and watch short videos with music.</p><div class="card"><h3>Create a Reel</h3><textarea id="reelCaption" rows="2" placeholder="Write a caption for your Reel..."></textarea><input id="reelMedia" type="file" accept="video/mp4,video/webm,video/quicktime" style="margin-top:8px"><small class="muted">Choose a video up to 50 MB.</small><button type="button" class="secondary" onclick="openMusicPicker(\'reel\')">🎵 Add Music</button><div id="reelMusicSelected" class="music-selected">No music selected</div><button type="button" onclick="createReel()">Share Reel</button></div><h3>Reels</h3><div id="reelsFeed">Loading Reels...</div>';loadReels();window.scrollTo({top:0,behavior:'smooth'});return;}if(name==='Videos'){area.innerHTML='<p class="muted">Videos shared on Vin App</p><div id="videoFeed">Loading videos...</div>';loadVideoFeed();window.scrollTo({top:0,behavior:'smooth'});return;}
  if(name==='Stories'){area.innerHTML='<p class="muted">Stories remain visible for 24 hours.</p><div class="card"><textarea id="storyCaption" rows="2" placeholder="Add a caption (optional)"></textarea><input id="storyMedia" type="file" accept="image/*,video/mp4,video/webm,video/quicktime"><small class="muted">Photo or video, up to 50 MB.</small><button type="button" class="secondary" onclick="openMusicPicker(\'story\')">🎵 Add Music</button><div id="storyMusicSelected" class="music-selected">No music selected</div><button type="button" onclick="createStory()">Share story</button></div><div id="storyViewerList">Loading stories...</div>';loadStoryViewer();window.scrollTo({top:0,behavior:'smooth'});return;}
- const descriptions={Stories:'Share a photo or moment with your friends. Story publishing will be connected when the stories database feature is added.',Groups:'Find and connect with people around shared interests. Group creation and membership are planned as a separate feature.',Reels:'Watch short videos shared on Vin App. Videos already posted in the News Feed can be played there.',Videos:'Browse video posts shared by people on Vin App. Open the Home feed to watch the latest videos.',Marketplace:'A place to discover items people share for sale. Marketplace listings and messaging need their own feature setup.',Saved:'Your saved posts will appear here when the save feature is added.',Memories:'Look back on moments and posts from your time on Vin App. Memories need a dedicated archive feature.',Birthdays:'Birthday reminders will appear here when birthday details are added to profiles.',Events:'Discover and organize events with your friends. Event creation needs a dedicated events feature.', 'Invite friends':'Find people you know by using the search bar at the top of Vin App, then send them a friend request.', 'Help & support':'Need help? Use the existing profile, friends, messages and notifications sections, or contact the Vin App administrator.', 'Password and security':'Your account password is managed securely through the sign-in provider. Use the password reset option on the login screen if needed.',Privacy:'Review what you share and avoid posting private information. More audience controls can be added as the privacy system is built.', 'Language and region':'Vin App currently follows your device and browser language settings.', 'Profile and tagging':'Profile and tagging controls are not connected yet.',Blocking:'Account blocking controls are not connected yet.', 'Active status':'Online status controls are not connected yet.', 'Activity log':'Your account activity history will appear here when the activity log feature is added.', 'Terms of Service':'Vin App terms of service will be published here.', 'Privacy Policy':'Vin App privacy policy will be published here.'};
+ const descriptions={Stories:'Share photos and videos that stay visible for 24 hours. Add a caption and optional SoundFreely music.',Groups:'Find and connect with people around shared interests. Group creation and membership are not available yet.',Reels:'Create and watch short videos. Choose a video, add optional SoundFreely music, and share it with the Vin App community.',Videos:'Browse video posts shared by people on Vin App. Use the video controls to play each post.',Marketplace:'Marketplace is a planned space to discover items people share for sale.',Saved:'Your saved posts are stored on this device and can be opened from this section.',Memories:'Look back on moments and posts from your time on Vin App. A dedicated memories archive is not available yet.',Birthdays:'Birthday reminders will appear here when birthday details are added to profiles.',Events:'Discover and organize events with your friends. Event creation is not available yet.', 'Invite friends':'Search for people using the search bar at the top of Vin App, then send them a friend request.', 'Help & support':'Use your profile, friends, messages and notifications sections for the features currently available.', 'Password and security':'Your account password is managed securely by Supabase authentication. Use password reset on the sign-in screen if needed.',Privacy:'Review what you share and avoid posting private information. Detailed audience controls are not available yet.', 'Profile and tagging':'Advanced profile and tagging controls are not available yet.',Blocking:'Account blocking controls are not available yet.', 'Active status':'Online status controls are not available yet.', 'Activity log':'A dedicated account activity history is not available yet.', 'Terms of Service':'Vin App terms of service will be published here.', 'Privacy Policy':'Vin App privacy policy will be published here.'};
  area.textContent=descriptions[name]||'This section is ready for its feature setup.';window.scrollTo({top:0,behavior:'smooth'});
 }
 
