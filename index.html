@@ -524,7 +524,18 @@ async function searchVinMusic(){
   }
  }catch(error){box.textContent=error.message+' Check your internet connection and try again.';}
 }
-async function deleteVinPost(postId){\n if(!currentUser)return alert('Please log in first.');\n if(!confirm('Delete this post or Reel permanently?'))return;\n const {error}=await db.from('posts').delete().eq('id',postId).eq('user_id',currentUser.id);\n if(error){alert('Could not delete this post: '+error.message);return;}\n alert('Your post has been deleted.');\n await loadPosts();\n const reels=document.getElementById('reelsFeed');if(reels)await loadReels();\n const videos=document.getElementById('videoFeed');if(videos)await loadVideoFeed();\n}\n\nfunction vinAppendMusicPlayer(parent,track){
+async function deleteVinPost(postId){
+ if(!currentUser)return alert('Please log in first.');
+ if(!confirm('Delete this post or Reel permanently?'))return;
+ const {error}=await db.from('posts').delete().eq('id',postId).eq('user_id',currentUser.id);
+ if(error){alert('Could not delete this post: '+error.message);return;}
+ alert('Your post has been deleted.');
+ await loadPosts();
+ const reels=document.getElementById('reelsFeed');if(reels)await loadReels();
+ const videos=document.getElementById('videoFeed');if(videos)await loadVideoFeed();
+}
+
+function vinAppendMusicPlayer(parent,track){
  if(!track?.streamUrl)return;
  const wrap=document.createElement('div');wrap.className='vin-music-attached';wrap.style.cssText='padding:12px;margin:10px 0;background:#f0f2f5;border-radius:12px;color:#1c1e21';
  const label=document.createElement('strong');label.textContent='🎵 '+(track.title||'Music');
