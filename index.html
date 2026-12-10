@@ -650,9 +650,9 @@ async function loadPosts(){
  if(error){document.getElementById('feed').textContent=error.message;return;}
  const feed=document.getElementById('feed');
  feed.innerHTML='';
- data=(data||[]).filter(p=>!(p.content||'').startsWith('[VIN_STORY] '));
- if(!data.length){feed.textContent='No posts yet. Share the first update with your friends!';return;}
- for(const post of data){
+ const posts=(data||[]).filter(p=>!(p.content||'').startsWith('[VIN_STORY] '));
+ if(!posts.length){feed.textContent='No posts yet. Share the first update with your friends!';return;}
+ for(const post of posts){
   const {data:profile}=await db.from('profiles').select('username,full_name,avatar_url').eq('id',post.user_id).maybeSingle();
   const {data:likes}=await db.from('likes').select('id').eq('post_id',post.id);
   const {data:comments}=await db.from('comments').select('*').eq('post_id',post.id).order('created_at',{ascending:true});
@@ -699,7 +699,8 @@ async function loadPosts(){
   commentLabel.type='button';
   commentLabel.textContent='💬 Comments ('+(comments?.length||0)+')';
   const saveButton=document.createElement('button');saveButton.type='button';saveButton.textContent=isPostSaved(post.id)?'🔖 Saved':'🔖 Save';saveButton.onclick=()=>toggleSavedPost(post.id,saveButton);
-  actions.append(likeButton,commentLabel,saveButton);\n   if(currentUser&&post.user_id===currentUser.id){const deleteButton=document.createElement('button');deleteButton.type='button';deleteButton.textContent='🗑️ Delete';deleteButton.onclick=()=>deleteVinPost(post.id);actions.appendChild(deleteButton);}
+  actions.append(likeButton,commentLabel,saveButton);
+   if(currentUser&&post.user_id===currentUser.id){const deleteButton=document.createElement('button');deleteButton.type='button';deleteButton.textContent='🗑️ Delete';deleteButton.onclick=()=>deleteVinPost(post.id);actions.appendChild(deleteButton);}
   const commentOverlay=document.createElement('section');
   commentOverlay.className='comments-fullscreen';
   commentOverlay.style.display='none';
