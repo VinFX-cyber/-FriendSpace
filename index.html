@@ -573,8 +573,8 @@ async function searchVinMusic(){
  const q=(input?.value||'').trim().toLowerCase();
  box.textContent='Finding free CC0 music…';
  try{
-  const query='mediatype:audio AND licenseurl:http*creativecommons.org/publicdomain/zero/1.0*'+(q?' AND title:('+q.replace(/[():]/g,' ')+')':'');
-  const searchUrl='https://archive.org/advancedsearch.php?q='+encodeURIComponent(query)+'&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=licenseurl&rows=24&output=json&sort[]=downloads+desc';
+  const query='mediatype:audio AND licenseurl:http*zero*'+(q?' AND title:('+q.replace(/[():]/g,' ')+')':'');
+  const searchUrl='https://archive.org/advancedsearch.php?q='+encodeURIComponent(query)+'&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=licenseurl&rows=80&output=json&sort[]=downloads+desc';
   const response=await fetch(searchUrl,{headers:{Accept:'application/json'}});
   if(!response.ok)throw new Error('Music search returned '+response.status);
   const result=await response.json();
