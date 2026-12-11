@@ -610,7 +610,15 @@ async function searchVinMusic(){
    };
    info.addEventListener('click',previewTrack);
    info.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();previewTrack();}});
-
+   const choose=document.createElement('button');choose.type='button';choose.className='music-use-button';choose.textContent='Use song';
+   choose.onclick=()=>{
+    const chosen={...chosenTrack};
+    if(vinMusicTarget==='story'){vinSelectedStoryMusic=chosen;const label=document.getElementById('storyMusicSelected');if(label)label.textContent='🎵 '+chosen.title;}
+    else if(vinMusicTarget==='reel'){vinSelectedReelMusic=chosen;const label=document.getElementById('reelMusicSelected');if(label)label.textContent='🎵 '+chosen.title;}
+    else{vinSelectedPostMusic=chosen;const label=document.getElementById('postMusicSelected');if(label)label.textContent='🎵 '+chosen.title;}
+    closeMusicPicker();
+   };
+   row.append(info,choose);box.appendChild(row);
   }
   const note=document.createElement('p');note.className='music-credit';note.textContent='Showing '+tracks.length+' commercially-usable tracks from Openverse. Tap a song title to play it.';box.appendChild(note);
  }catch(error){box.textContent='The free music catalogue could not be reached. Please try again shortly.';}
