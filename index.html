@@ -888,9 +888,19 @@ async function loadPosts(){
   }
   for(const comment of (comments||[])){
    const {data:commentProfile}=await db.from('profiles').select('username,full_name').eq('id',comment.user_id).maybeSingle();
+   const row=document.createElement('div');
+   row.style.cssText='display:flex;align-items:flex-start;gap:8px;margin:6px 0;';
    const p=document.createElement('p');
+   p.style.cssText='flex:1;min-width:0;margin:0;background:#f0f2f5;border-radius:12px;padding:9px 12px;font-size:14px;overflow-wrap:anywhere;';
    p.textContent=(commentProfile?.full_name||commentProfile?.username||'User')+': '+comment.content;
-   commentList.appendChild(p);
+   row.appendChild(p);
+   if(currentUser&&comment.user_id===currentUser.id){
+    const remove=document.createElement('button');
+    remove.type='button';remove.textContent='Delete';remove.style.cssText='flex:0 0 auto;padding:7px 9px;font-size:12px;';
+    remove.onclick=()=>deleteVinComment(comment.id,post.id);
+    row.appendChild(remove);
+   }
+   commentList.appendChild(row);
   }
   const commentComposer=document.createElement('div');
   commentComposer.className='comments-fullscreen-composer';
@@ -900,13 +910,18 @@ async function loadPosts(){
   const commentButton=document.createElement('button');
   commentButton.type='button';
   commentButton.textContent='Send';
-  commentButton.onclick=async()=>{
-   if(commentButton.disabled)return;
+  let commentSending=false;
+  const submitComment=async()=>{
+   if(commentSending||commentButton.disabled)return;
+   if(!commentBox.value.trim()){alert('Write a comment first.');return;}
+   commentSending=true;
    commentButton.disabled=true;
    commentButton.textContent='Sending...';
    const sent=await addComment(post.id,commentBox.value);
-   if(!sent){commentButton.disabled=false;commentButton.textContent='Send';}
+   if(!sent){commentSending=false;commentButton.disabled=false;commentButton.textContent='Send';}
   };
+  commentButton.onclick=submitComment;
+  commentButton.ontouchend=(event)=>{event.preventDefault();submitComment();};
   commentComposer.append(commentBox,commentButton);
   commentOverlay.append(commentHeader,commentList,commentComposer);
   commentLabel.onclick=()=>{
@@ -932,6 +947,17 @@ async function toggleLike(postId){
  }
  loadPosts();
  if(viewedProfileId)loadViewedProfilePosts(viewedProfileId);
+}
+
+async function deleteVinComment(commentId,postId){
+ if(!currentUser||!confirm('Delete this comment?'))return;
+ const {error}=await db.from('comments').delete().eq('id',commentId).eq('user_id',currentUser.id);
+ if(error){alert('Comment could not be deleted: '+error.message);return;}
+ await loadPosts();
+ if(viewedProfileId)await loadViewedProfilePosts(viewedProfileId);
+ const card=[...document.querySelectorAll('#feed .post')].find(item=>item.dataset.postId===postId);
+ const commentButton=card?.querySelector('.post-actions button:nth-child(2)');
+ if(commentButton)commentButton.click();
 }
 
 async function addComment(postId,text){
