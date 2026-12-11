@@ -1022,8 +1022,8 @@ async function setFriendActionButton(button,userId){
  if(!relation){button.textContent='Add Friend';button.onclick=()=>sendFriendRequest(userId);button.disabled=false;return;}
  if(relation.status==='accepted'){button.textContent='Friends';button.disabled=true;return;}
  if(relation.sender_id===currentUser.id){button.textContent='Request Sent';button.onclick=()=>cancelFriendRequest(relation.id);button.disabled=false;return;}
- button.textContent='Respond to Request';
- button.onclick=()=>{document.getElementById('friendRequestsPanel')?.scrollIntoView({behavior:'smooth'});loadFriendRequests();};
+ button.textContent='View Request';
+ button.onclick=()=>{openFriendsHome();loadFriendRequests();};
  button.disabled=false;
 }
 async function sendFriendRequest(userId){
