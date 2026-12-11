@@ -900,7 +900,13 @@ async function loadPosts(){
   const commentButton=document.createElement('button');
   commentButton.type='button';
   commentButton.textContent='Send';
-  commentButton.onclick=()=>addComment(post.id,commentBox.value);
+  commentButton.onclick=async()=>{
+   if(commentButton.disabled)return;
+   commentButton.disabled=true;
+   commentButton.textContent='Sending...';
+   const sent=await addComment(post.id,commentBox.value);
+   if(!sent){commentButton.disabled=false;commentButton.textContent='Send';}
+  };
   commentComposer.append(commentBox,commentButton);
   commentOverlay.append(commentHeader,commentList,commentComposer);
   commentLabel.onclick=()=>{
@@ -930,15 +936,16 @@ async function toggleLike(postId){
 
 async function addComment(postId,text){
  const content=text.trim();
- if(!content){alert("Write a comment first.");return;}
- if(!currentUser)return;
+ if(!content){alert("Write a comment first.");return false;}
+ if(!currentUser)return false;
  const {error}=await db.from('comments').insert({post_id:postId,user_id:currentUser.id,content});
- if(error){alert('Comment could not be added: '+error.message);return;}
+ if(error){alert('Comment could not be added: '+error.message);return false;}
  await loadPosts();
  if(viewedProfileId)await loadViewedProfilePosts(viewedProfileId);
  const card=[...document.querySelectorAll('#feed .post')].find(item=>item.dataset.postId===postId);
  const commentButton=card?.querySelector('.post-actions button:nth-child(2)');
  if(commentButton)commentButton.click();
+ return true;
 }
 async function loadFriends(){
  const list=document.getElementById('friendsList');
