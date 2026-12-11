@@ -572,14 +572,7 @@ async function searchVinMusic(){
  if(!box)return;
  const q=(input?.value||'').trim().toLowerCase();
  const fallback=[
-  {title:'Dust On Old Polaroids',slug:'dust-on-old-polaroids',durationSec:135,category:{name:'Lo-fi & Chill'},credit:'Music: “Dust On Old Polaroids” by SoundFreely — soundfreely.com'},
-  {title:'Coffee Cup Dreams',slug:'coffee-cup-dreams',durationSec:135,category:{name:'Lo-fi & Chill'},credit:'Music: “Coffee Cup Dreams” by SoundFreely — soundfreely.com'},
-  {title:'Quiet Hours',slug:'quiet-hours',durationSec:217,category:{name:'Lo-fi & Chill'},credit:'Music: “Quiet Hours” by SoundFreely — soundfreely.com'},
-  {title:'Midnight Reverie',slug:'midnight-reverie',durationSec:200,category:{name:'Lo-fi & Chill'},credit:'Music: “Midnight Reverie” by SoundFreely — soundfreely.com'},
-  {title:'Cozy Christmas Serenade',slug:'cozy-christmas-serenade',durationSec:210,category:{name:'Christmas'},credit:'Music: “Cozy Christmas Serenade” by SoundFreely — soundfreely.com'},
-  {title:'Evergreen Lounge',slug:'evergreen-lounge',durationSec:270,category:{name:'Christmas'},credit:'Music: “Evergreen Lounge” by SoundFreely — soundfreely.com'},
-  {title:'Under the Mistletoe Glow',slug:'under-the-mistletoe-glow',durationSec:173,category:{name:'Christmas'},credit:'Music: “Under the Mistletoe Glow” by SoundFreely — soundfreely.com'},
-  {title:'Swingin’ Sleigh Bells',slug:'swingin-sleigh-bells',durationSec:151,category:{name:'Christmas'},credit:'Music: “Swingin’ Sleigh Bells” by SoundFreely — soundfreely.com'}
+  {title:'Quiet Hours',slug:'quiet-hours',durationSec:217,category:{name:'Lo-fi & Chill'},credit:'Music: “Quiet Hours” by SoundFreely — soundfreely.com'}
  ];
  function renderTracks(tracks){
   box.innerHTML='';
@@ -594,28 +587,24 @@ async function searchVinMusic(){
    info.append(title,meta,credit);
    const preview=document.createElement('button');preview.type='button';preview.className='secondary music-preview-button';preview.textContent='▶ Preview';
    const choose=document.createElement('button');choose.type='button';choose.className='music-use-button';choose.textContent='Use song';
-   preview.onclick=async()=>{
+   preview.onclick=()=>{
     box.querySelectorAll('audio[data-vin-preview]').forEach(old=>{old.pause();old.remove();});
     box.querySelectorAll('.vin-preview-player').forEach(old=>old.remove());
-    const wrap=document.createElement('div');wrap.className='vin-preview-player';wrap.style.cssText='display:block!important;grid-column:1/-1;width:100%;padding:10px 0;min-height:64px';
-    const stream=track.streamUrl||track.previewUrl||track.audioUrl;
-    if(stream){
-     const audio=document.createElement('audio');audio.dataset.vinPreview='1';audio.controls=true;audio.preload='auto';audio.src=stream;audio.style.cssText='display:block!important;visibility:visible!important;width:100%;height:48px;min-height:48px';
-     const status=document.createElement('div');status.className='music-credit';status.textContent='Loading preview…';
-     audio.addEventListener('canplay',()=>{status.textContent='Ready — tap play to listen.';});
-     audio.addEventListener('playing',()=>{status.textContent='Now playing';preview.textContent='Ⅱ Pause';});
-     audio.addEventListener('pause',()=>{preview.textContent='▶ Preview';});
-     audio.addEventListener('error',()=>{status.textContent='This track could not be streamed. Open its track page instead.';});
-     wrap.append(audio,status);row.appendChild(wrap);
-     preview.textContent='Player ready';
-     try{await audio.play();}catch(e){status.textContent='Tap the play button on the audio player below.';}
-    }else if(track.slug){
-     const frame=document.createElement('iframe');frame.src='https://soundfreely.com/embed/'+encodeURIComponent(track.slug);frame.title='Music preview: '+(track.title||'SoundFreely');frame.allow='autoplay; encrypted-media';frame.style.cssText='display:block!important;visibility:visible!important;width:100%;height:152px;border:0;border-radius:12px';
-     wrap.appendChild(frame);row.appendChild(wrap);preview.textContent='Player opened';
+    const wrap=document.createElement('div');wrap.className='vin-preview-player';wrap.style.cssText='display:block!important;visibility:visible!important;grid-column:1/-1;width:100%;padding:10px 0;min-height:176px';
+    if(track.slug){
+     const frame=document.createElement('iframe');
+     frame.src='https://soundfreely.com/embed/'+encodeURIComponent(track.slug);
+     frame.title='Music preview: '+(track.title||'SoundFreely');
+     frame.setAttribute('allow','autoplay; encrypted-media');
+     frame.setAttribute('loading','eager');
+     frame.style.cssText='display:block!important;visibility:visible!important;opacity:1!important;width:100%;height:152px;min-height:152px;border:0;border-radius:12px;background:#f0f2f5';
+     const link=document.createElement('a');link.href=track.url||('https://soundfreely.com/music/'+encodeURIComponent(track.slug));link.target='_blank';link.rel='noopener noreferrer';link.textContent='If the player does not load, open this song on SoundFreely.';
+     link.style.cssText='display:block;margin-top:8px;font-size:13px';
+     wrap.append(frame,link);row.appendChild(wrap);preview.textContent='Player opened';
     }else{
-     const message=document.createElement('div');message.className='music-credit';message.textContent='No playable preview link was returned for this track.';wrap.appendChild(message);row.appendChild(wrap);preview.textContent='No preview link';
+     const message=document.createElement('div');message.className='music-credit';message.textContent='This track has no preview page. Choose another track.';wrap.appendChild(message);row.appendChild(wrap);preview.textContent='No preview available';
     }
-   };
+   };;
    choose.onclick=()=>{
     const chosen={...track,credit:track.credit||'Music by SoundFreely — soundfreely.com',url:track.url||('https://soundfreely.com/music/'+track.slug)};
     if(vinMusicTarget==='story'){vinSelectedStoryMusic=chosen;const label=document.getElementById('storyMusicSelected');if(label)label.textContent='🎵 '+chosen.title;}
