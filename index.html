@@ -419,7 +419,7 @@ body.vin-dark .composer-top textarea{background:#3a3b3c;color:#e4e6eb}
 </section>
 </div>
 </main>
-<div id="musicPickerBackdrop" class="music-picker-backdrop" role="dialog" aria-modal="true" aria-label="Choose music" onclick="if(event.target===this)closeMusicPicker()"><section class="music-picker"><div class="music-picker-head"><h2 style="margin:0">🎵 Add music</h2><button type="button" class="secondary" onclick="closeMusicPicker()">✕</button></div><p class="muted">Search free tracks to preview and add to your post or story.</p><div class="music-picker-search"><input id="musicSearchInput" type="search" placeholder="Search songs, moods or genres..." onkeydown="if(event.key==='Enter')searchVinMusic()"><button type="button" onclick="searchVinMusic()">Search</button></div><div class="music-source-switch"><button type="button" class="secondary" onclick="searchVinMusic()">SoundFreely</button><button type="button" class="secondary" onclick="searchWSOSMusic()">+ 300 more free songs</button></div><div id="musicPickerResults">Loading music...</div><p class="music-credit">Music from SoundFreely and WSOS CC0. Track rights and credits are shown with each selection.</p></section></div>
+<div id="musicPickerBackdrop" class="music-picker-backdrop" role="dialog" aria-modal="true" aria-label="Choose music" onclick="if(event.target===this)closeMusicPicker()"><section class="music-picker"><div class="music-picker-head"><h2 style="margin:0">🎵 Add music</h2><button type="button" class="secondary" onclick="closeMusicPicker()">✕</button></div><p class="muted">Search free tracks to preview and add to your post or story.</p><div class="music-picker-search"><input id="musicSearchInput" type="search" placeholder="Search songs, moods or genres..." onkeydown="if(event.key==='Enter')searchVinMusic()"><button type="button" onclick="searchVinMusic()">Search</button></div><div class="music-source-switch"><button type="button" class="secondary" onclick="searchVinMusic()">Internet Archive CC0</button><button type="button" class="secondary" onclick="searchWSOSMusic()">Browse CC0 songs</button></div><div id="musicPickerResults">Loading music...</div><p class="music-credit">Free CC0/public-domain music from Internet Archive. Track license details are shown with each selection.</p></section></div>
 <script>
 const SUPABASE_URL = "https://rtkehyswdsztzequfqfj.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Ftk2HJc55yRtsGRSQkGA5A_A2JQeHnb";
@@ -559,7 +559,7 @@ let vinMusicTarget='post';
 let vinSelectedPostMusic=null;
 let vinSelectedStoryMusic=null;
 let vinSelectedReelMusic=null;
-function vinMusicMarker(track){return track?'[VIN_MUSIC]'+encodeURIComponent(JSON.stringify({title:track.title,slug:track.slug,streamUrl:track.streamUrl,credit:track.credit||'Music by SoundFreely — soundfreely.com',url:track.url||('https://soundfreely.com/music/'+track.slug)})):'';}
+function vinMusicMarker(track){return track?'[VIN_MUSIC]'+encodeURIComponent(JSON.stringify({title:track.title,slug:track.slug,streamUrl:track.streamUrl,credit:track.credit||'CC0 music — Internet Archive',url:track.url,source:track.source,licenseUrl:track.licenseUrl})):'';}
 function vinExtractMusic(content){const match=(content||'').match(/\[VIN_MUSIC\]([^\s]+)/);if(!match)return null;try{return JSON.parse(decodeURIComponent(match[1]));}catch(e){return null;}}
 function vinVisibleText(content){return (content||'').replace(/\n?\[VIN_MUSIC\][^\s]+/g,'').replace(/^\[VIN_STORY\]\s*/,'').replace(/^\[VIN_REEL\]\s*/,'').trim();}
 function openMusicPicker(target){
@@ -571,120 +571,53 @@ async function searchVinMusic(){
  const input=document.getElementById('musicSearchInput'),box=document.getElementById('musicPickerResults');
  if(!box)return;
  const q=(input?.value||'').trim().toLowerCase();
- const fallback=[
-  {title:'Quiet Hours',slug:'quiet-hours',durationSec:217,category:{name:'Lo-fi & Chill'},credit:'Music: “Quiet Hours” by SoundFreely — soundfreely.com'}
- ];
- function renderTracks(tracks){
+ box.textContent='Finding free CC0 music…';
+ try{
+  const query='mediatype:audio AND licenseurl:http*creativecommons.org/publicdomain/zero/1.0*'+(q?' AND title:('+q.replace(/[():]/g,' ')+')':'');
+  const searchUrl='https://archive.org/advancedsearch.php?q='+encodeURIComponent(query)+'&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=licenseurl&rows=24&output=json&sort[]=downloads+desc';
+  const response=await fetch(searchUrl,{headers:{Accept:'application/json'}});
+  if(!response.ok)throw new Error('Music search returned '+response.status);
+  const result=await response.json();
+  const docs=result?.response?.docs||[];
+  if(!docs.length){box.textContent='No CC0 tracks found. Try a broader search.';return;}
+  const items=await Promise.all(docs.slice(0,16).map(async item=>{
+   try{
+    const mr=await fetch('https://archive.org/metadata/'+encodeURIComponent(item.identifier),{headers:{Accept:'application/json'}});
+    if(!mr.ok)return null;
+    const meta=await mr.json(), license=meta?.metadata?.licenseurl||item.licenseurl||'';
+    if(!String(license).toLowerCase().includes('creativecommons.org/publicdomain/zero/1.0'))return null;
+    const files=(meta.files||[]).filter(f=>f.name&&f.name.toLowerCase().endsWith('.mp3')&&!f.private&&Number(f.size||0)>12000);
+    if(!files.length)return null;
+    files.sort((a,b)=>Number(b.size||0)-Number(a.size||0));
+    const file=files[0], title=meta.metadata?.title||item.title||'Untitled track';
+    return {title,creator:meta.metadata?.creator||item.creator||'Unknown artist',durationSec:Number(file.length)||0,streamUrl:'https://archive.org/download/'+encodeURIComponent(item.identifier)+'/'+file.name.split('/').map(encodeURIComponent).join('/'),url:'https://archive.org/details/'+encodeURIComponent(item.identifier),credit:'CC0 1.0 Universal — public-domain dedication. Source: Internet Archive.',source:'Internet Archive CC0',licenseUrl:license};
+   }catch(e){return null;}
+  }));
+  const tracks=items.filter(Boolean);
   box.innerHTML='';
-  if(!tracks.length){box.textContent='No songs found. Try another search.';return;}
+  if(!tracks.length){box.textContent='No playable MP3 tracks were found. Try another title or genre.';return;}
   for(const track of tracks){
    const row=document.createElement('div');row.className='music-track-row';
    const info=document.createElement('div');info.className='music-track-info';
-   const title=document.createElement('strong');title.textContent=track.title||'Untitled track';
-   const seconds=Number(track.durationSec)||0;
-   const meta=document.createElement('small');meta.textContent=(track.category?.name||'Music')+' · '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
-   const credit=document.createElement('small');credit.className='music-credit';credit.textContent=track.credit||'Music by SoundFreely — soundfreely.com';
+   const title=document.createElement('strong');title.textContent=track.title;
+   const meta=document.createElement('small');meta.textContent=track.creator+(track.durationSec?' · '+Math.floor(track.durationSec/60)+':'+String(track.durationSec%60).padStart(2,'0'):'');
+   const credit=document.createElement('small');credit.className='music-credit';credit.textContent=track.credit;
    info.append(title,meta,credit);
    const preview=document.createElement('button');preview.type='button';preview.className='secondary music-preview-button';preview.textContent='▶ Preview';
    const choose=document.createElement('button');choose.type='button';choose.className='music-use-button';choose.textContent='Use song';
    preview.onclick=()=>{
-    box.querySelectorAll('audio[data-vin-preview]').forEach(old=>{old.pause();old.remove();});
-    box.querySelectorAll('.vin-preview-player').forEach(old=>old.remove());
-    const stream=track.streamUrl||track.previewUrl||track.audioUrl;
-    const wrap=document.createElement('div');wrap.className='vin-preview-player';wrap.style.cssText='display:block!important;grid-column:1/-1;width:100%;padding:10px 0';
-    if(!stream){
-     const msg=document.createElement('small');msg.className='music-credit';msg.textContent='This song did not provide a playable stream. Please choose another track.';wrap.appendChild(msg);row.appendChild(wrap);preview.textContent='Preview unavailable';return;
-    }
-    const audio=document.createElement('audio');audio.dataset.vinPreview='1';audio.controls=true;audio.preload='auto';audio.src=stream;audio.playsInline=true;audio.style.cssText='display:block!important;width:100%;min-height:48px';
+    box.querySelectorAll('audio[data-vin-preview]').forEach(a=>{a.pause();a.remove();});
+    box.querySelectorAll('.vin-preview-player').forEach(p=>p.remove());
+    const wrap=document.createElement('div');wrap.className='vin-preview-player';wrap.style.cssText='grid-column:1/-1;width:100%;padding:8px 0';
+    const audio=document.createElement('audio');audio.dataset.vinPreview='1';audio.controls=true;audio.preload='none';audio.playsInline=true;audio.src=track.streamUrl;audio.style.cssText='display:block;width:100%;min-height:48px';
     const status=document.createElement('small');status.className='music-credit';status.textContent='Starting playback…';
     audio.addEventListener('playing',()=>{status.textContent='Now playing';preview.textContent='Ⅱ Pause';});
-    audio.addEventListener('pause',()=>{preview.textContent='▶ Preview';if(!audio.ended)status.textContent='Paused';});
-    audio.addEventListener('waiting',()=>{status.textContent='Buffering song…';});
-    audio.addEventListener('error',()=>{status.textContent='This audio stream could not be loaded. Try another song.';preview.textContent='Preview unavailable';});
+    audio.addEventListener('pause',()=>{if(!audio.ended){status.textContent='Paused';preview.textContent='▶ Preview';}});
+    audio.addEventListener('waiting',()=>{status.textContent='Buffering…';});
+    audio.addEventListener('error',()=>{status.textContent='This track could not be streamed. Try another CC0 track.';preview.textContent='Preview unavailable';});
     wrap.append(audio,status);row.appendChild(wrap);
-    preview.textContent='Starting…';
-    const playAttempt=audio.play();
-    if(playAttempt&&typeof playAttempt.catch==='function')playAttempt.catch(()=>{status.textContent='Tap the play button below to start the song.';preview.textContent='▶ Preview';});
-   };;
-   choose.onclick=()=>{
-    const chosen={...track,credit:track.credit||'Music by SoundFreely — soundfreely.com',url:track.url||('https://soundfreely.com/music/'+track.slug)};
-    if(vinMusicTarget==='story'){vinSelectedStoryMusic=chosen;const label=document.getElementById('storyMusicSelected');if(label)label.textContent='🎵 '+chosen.title;}
-    else if(vinMusicTarget==='reel'){vinSelectedReelMusic=chosen;const label=document.getElementById('reelMusicSelected');if(label)label.textContent='🎵 '+chosen.title;}
-    else{vinSelectedPostMusic=chosen;const label=document.getElementById('postMusicSelected');if(label)label.textContent='🎵 '+chosen.title;}
-    closeMusicPicker();
-   };
-   row.append(info,preview,choose);box.appendChild(row);
-  }
- }
- const localMatches=fallback.filter(t=>!q||(t.title+' '+t.category.name).toLowerCase().includes(q));
- renderTracks(localMatches);
- const note=document.createElement('p');note.className='music-credit';note.textContent='Free tracks from SoundFreely. Loading the full music library…';box.appendChild(note);
- const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
- try{
-  const url='https://soundfreely.com/api/v1/tracks?limit=30&sort=popular'+(q?'&q='+encodeURIComponent(q):'');
-  const response=await fetch(url,{signal:controller.signal,headers:{Accept:'application/json'}});
-  if(!response.ok)throw new Error('Music service returned '+response.status);
-  const result=await response.json();
-  const remoteRaw=Array.isArray(result.data)?result.data:[];
-  const remote=remoteRaw.map(item=>{const t=item.track||item;return {...t,slug:t.slug||(t.url||'').split('/music/')[1]?.split(/[?#/]/)[0],streamUrl:t.streamUrl||t.previewUrl||t.audioUrl};});
-  if(remote.length)renderTracks(remote);
-  else if(!localMatches.length)renderTracks([]);
-  const status=document.createElement('p');status.className='music-credit';status.textContent=remote.length?'Music library loaded.':'Showing available free tracks.';
-  box.appendChild(status);
- }catch(error){
-  const status=document.createElement('p');status.className='music-credit';status.textContent='Showing available free tracks. Full search is temporarily unavailable.';
-  box.appendChild(status);
- }finally{clearTimeout(timeout);}
-}
-async function searchWSOSMusic(){
- const box=document.getElementById('musicPickerResults');
- const input=document.getElementById('musicSearchInput');
- if(!box)return;
- const q=(input?.value||'').trim().toLowerCase();
- box.textContent='Loading 300 free CC0 tracks...';
- try{
-  const response=await fetch('https://wsos.app/music',{headers:{Accept:'text/html'}});
-  if(!response.ok)throw new Error('The music library could not be reached ('+response.status+').');
-  const html=await response.text();
-  const doc=new DOMParser().parseFromString(html,'text/html');
-  const links=[...doc.querySelectorAll('a[href^="/music/"]')].filter(a=>a.getAttribute('href')!='/music'&&!a.getAttribute('href').includes('?'));
-  const seen=new Set(),tracks=[];
-  for(const a of links){
-   const href=a.getAttribute('href')||'';
-   const slug=href.split('/').filter(Boolean).pop();
-   if(!slug||seen.has(slug))continue;
-   seen.add(slug);
-   const raw=(a.innerText||a.textContent||'').trim();
-   const lines=raw.split(/\n+/).map(x=>x.trim()).filter(Boolean);
-   let title=lines[0]||slug.replace(/-/g,' ');
-   title=title.replace(/\s+(?:Play\s*›|Play)$/i,'').trim();
-   const meta=lines.slice(1).join(' · ');
-   const durationMatch=raw.match(/(\d+):(\d{2})/);
-   const durationSec=durationMatch?Number(durationMatch[1])*60+Number(durationMatch[2]):60;
-   const genre=(meta.match(/(?:·\s*)?([A-Za-z &/-]+)(?:\s*·|$)/)||[])[1]||'Free music';
-   tracks.push({title,slug,durationSec,category:{name:genre.trim()},streamUrl:'https://wsos.app/media/music/'+encodeURIComponent(slug)+'.m4a',url:'https://wsos.app'+href,credit:'CC0 public-domain music from WSOS™ — no credit required.',source:'WSOS CC0'});
-  }
-  const filtered=tracks.filter(t=>!q||(t.title+' '+t.category.name).toLowerCase().includes(q));
-  box.innerHTML='';
-  if(!filtered.length){box.textContent=tracks.length?'No matching songs. Try another search.':'No tracks were found in the music catalogue.';return;}
-  for(const track of filtered){
-   const row=document.createElement('div');row.className='music-track-row';
-   const info=document.createElement('div');info.className='music-track-info';
-   const title=document.createElement('strong');title.textContent=track.title;
-   const meta=document.createElement('small');meta.textContent=track.category.name+' · '+Math.floor(track.durationSec/60)+':'+String(track.durationSec%60).padStart(2,'0');
-   const credit=document.createElement('small');credit.className='music-credit';credit.textContent='CC0 · Free for personal and commercial use';
-   info.append(title,meta,credit);
-   const preview=document.createElement('button');preview.type='button';preview.className='secondary music-preview-button';preview.textContent='▶ Preview';
-   const choose=document.createElement('button');choose.type='button';choose.className='music-use-button';choose.textContent='Use song';
-   preview.onclick=()=>{
-    box.querySelectorAll('.vin-preview-player').forEach(p=>p.remove());
-    const wrap=document.createElement('div');wrap.className='vin-preview-player';
-    const audio=document.createElement('audio');audio.controls=true;audio.preload='auto';audio.src=track.streamUrl;audio.style.cssText='display:block;width:100%;min-height:48px';
-    const status=document.createElement('small');status.className='music-credit';status.textContent='Tap play to listen to this CC0 track.';
-    audio.addEventListener('playing',()=>{status.textContent='Now playing';preview.textContent='Ⅱ Pause';});
-    audio.addEventListener('pause',()=>{preview.textContent='▶ Preview';});
-    audio.addEventListener('error',()=>{status.textContent='Safari could not play this audio file. Open track details to download it.';});
-    wrap.append(audio,status);row.appendChild(wrap);preview.textContent='Use player below';
+    const attempt=audio.play();preview.textContent='Starting…';
+    if(attempt&&attempt.catch)attempt.catch(()=>{status.textContent='Tap the play control to start this track.';preview.textContent='▶ Preview';});
    };
    choose.onclick=()=>{
     const chosen={...track};
@@ -695,12 +628,10 @@ async function searchWSOSMusic(){
    };
    row.append(info,preview,choose);box.appendChild(row);
   }
-  const note=document.createElement('p');note.className='music-credit';note.textContent='Showing '+filtered.length+' of '+tracks.length+' CC0 tracks from WSOS™.';box.appendChild(note);
- }catch(error){
-  box.innerHTML='Could not load the extra music catalogue in this browser. You can still browse the full 300-track library here: ';
-  const link=document.createElement('a');link.href='https://wsos.app/music';link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open WSOS free music library';box.appendChild(link);
- }
+  const note=document.createElement('p');note.className='music-credit';note.textContent='Showing '+tracks.length+' CC0 tracks. Tap Preview to play instantly.';box.appendChild(note);
+ }catch(error){box.textContent='Could not reach the free music library. Please try again in a moment.';}
 }
+async function searchWSOSMusic(){return searchVinMusic();}
 
 async function deleteVinPost(postId){
  if(!currentUser)return alert('Please log in first.');
@@ -717,7 +648,7 @@ function vinAppendMusicPlayer(parent,track){
  if(!track)return;
  const wrap=document.createElement('div');wrap.className='vin-music-attached';wrap.style.cssText='padding:12px;margin:10px 0;background:#f0f2f5;border-radius:12px;color:#1c1e21';
  const label=document.createElement('strong');label.textContent='🎵 '+(track.title||'Music');wrap.appendChild(label);
- if(track.source==='WSOS CC0'&&track.streamUrl){
+ if(track.streamUrl){
   const audio=document.createElement('audio');audio.controls=true;audio.preload='none';audio.src=track.streamUrl;audio.style.cssText='display:block;width:100%;margin-top:8px';wrap.appendChild(audio);
  }else if(track.slug){
   const frame=document.createElement('iframe');frame.src='https://soundfreely.com/embed/'+encodeURIComponent(track.slug);frame.title='Music: '+(track.title||'SoundFreely');frame.allow='autoplay; encrypted-media';frame.loading='lazy';frame.style.cssText='display:block;width:100%;height:152px;border:0;border-radius:12px;margin-top:8px';wrap.appendChild(frame);
