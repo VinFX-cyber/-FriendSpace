@@ -316,6 +316,26 @@ body.vin-dark .composer-top textarea{background:#3a3b3c;color:#e4e6eb}
   .header-links{order:3}
 }
 
+
+/* Messenger-style conversation layout */
+#messagesPage{max-width:760px;margin:0 auto}
+#messagesPage .sidebar-card{background:#fff;border:1px solid #e4e6eb;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.message-person-row{display:flex;width:100%;align-items:center;gap:12px;padding:12px 4px;text-align:left;background:#fff;color:#1c1e21;border:0;border-bottom:1px solid #edf0f2;cursor:pointer}
+.message-person-row:active{background:#f0f2f5}
+.message-person-details{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.message-person-details strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.message-person-details span{font-size:13px;color:#65676b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.message-open-hint{color:#1877f2;font-size:13px}
+.chat-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #edf0f2;padding-bottom:12px}
+.chat-topbar h3{margin:0 0 3px}
+#messageList{display:flex;flex-direction:column;gap:8px;max-height:min(58vh,520px);min-height:180px;overflow-y:auto;padding:14px 4px;scroll-behavior:smooth}
+.message-item{max-width:82%;width:fit-content;padding:10px 13px;margin:0;border-radius:16px;background:#f0f2f5;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4}
+.message-item.message-mine{align-self:flex-end;background:#1877f2;color:#fff;border-bottom-right-radius:5px}
+.message-item.message-theirs{align-self:flex-start;background:#e4e6eb;color:#1c1e21;border-bottom-left-radius:5px}
+.message-compose{display:flex;align-items:flex-end;gap:8px;border-top:1px solid #edf0f2;padding-top:12px}
+.message-compose textarea{flex:1;min-width:0;resize:vertical;border-radius:18px;padding:11px 14px;margin:0}
+.message-compose button{border-radius:20px;padding:11px 17px}
+@media(max-width:600px){#messagesPage .sidebar-card{padding:13px;border-radius:12px}.message-compose button{padding:10px 14px}}
 </style>
 </head>
 <body>
@@ -382,11 +402,10 @@ body.vin-dark .composer-top textarea{background:#3a3b3c;color:#e4e6eb}
 <section class="app-page" id="friendsPage" style="display:none"><h2>Friends</h2><section class="sidebar-card" id="friendsPanel" style="display:none"><h3>Friends</h3><div id="friendsList">People you follow will appear here.</div></section>
 <section class="sidebar-card" id="friendRequestsPanel" style="display:none"><h3>Friend Requests <span id="friendRequestCount"></span></h3><div id="friendRequestsList">Loading requests...</div></section>
 </section>
-<section class="app-page" id="messagesPage" style="display:none"><h2>Messages</h2><section class="sidebar-card" id="messagesInbox"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 style="margin:0">Recent conversations</h3><button type="button" class="secondary" onclick="loadMessageFriends()">↻ Refresh</button></div><p class="muted">Your latest private chats appear here. Tap any conversation to continue.</p><input id="messageChatSearch" type="search" placeholder="Search your conversations..." oninput="filterMessageChats(this.value)" style="width:100%;margin:8px 0 12px"><div id="messageFriendsList">Loading conversations...</div></section><section class="sidebar-card chat-panel" id="messagesCard" style="display:none!important">
-<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 id="conversationTitle">Private Messages</h3><button type="button" class="secondary" onclick="backToMessageInbox()">← All chats</button></div>
-<div id="messageList">No messages yet. Say hello!</div>
-<textarea id="privateMessageText" placeholder="Write a private message..." rows="3"></textarea>
-<button onclick="sendPrivateMessage()">Send Message</button>
+<section class="app-page" id="messagesPage" style="display:none"><h2>Messages</h2><section class="sidebar-card" id="messagesInbox"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 style="margin:0">Recent conversations</h3><button type="button" class="secondary" onclick="loadMessageFriends()">↻ Refresh</button></div><p class="muted">Your newest private chats appear first.</p><input id="messageChatSearch" type="search" placeholder="Search conversations or friends..." oninput="filterMessageChats(this.value)" style="width:100%;margin:8px 0 12px"><div id="messageFriendsList">Loading conversations...</div><h3 style="margin:20px 0 8px">Start a new chat</h3><div id="messageContactsList">Loading friends...</div></section><section class="sidebar-card chat-panel" id="messagesCard" style="display:none!important">
+<div class="chat-topbar"><div><h3 id="conversationTitle">Private Messages</h3><small class="muted">Private conversation</small></div><button type="button" class="secondary" onclick="backToMessageInbox()">← All chats</button></div>
+<div id="messageList" aria-live="polite">No messages yet. Say hello!</div>
+<div class="message-compose"><textarea id="privateMessageText" placeholder="Write a private message..." rows="2" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendPrivateMessage()}"></textarea><button type="button" onclick="sendPrivateMessage()">Send</button></div>
 </section>
 </section>
 <section class="app-page" id="notificationsPage" style="display:none"><section class="notification-panel" id="notificationsCard" style="display:none"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 style="margin:0">Notifications</h3><button type="button" class="secondary" onclick="markAllNotificationsRead()">Mark all read</button></div><div id="notificationsList" style="margin-top:10px">Loading notifications...</div></section>
@@ -1359,6 +1378,18 @@ function filterMessageChats(value){
  if(!list)return;
  Array.from(list.children).forEach(row=>{row.style.display=!query||row.textContent.toLowerCase().includes(query)?"flex":"none";});
 }
+function makeMessagePersonRow(person,previewText){
+ const row=document.createElement('button');row.type='button';row.className='message-person-row';
+ const avatar=document.createElement('img');avatar.className='friend-avatar';avatar.alt='';if(person.avatar_url)avatar.src=person.avatar_url;
+ const details=document.createElement('span');details.className='message-person-details';
+ const name=document.createElement('strong');name.textContent=person.full_name||person.username||'Vin App user';
+ const preview=document.createElement('span');preview.textContent=previewText||'Tap to start chatting';
+ details.append(name,preview);
+ const hint=document.createElement('span');hint.className='message-open-hint';hint.textContent='Open';
+ row.append(avatar,details,hint);
+ row.onclick=()=>openConversation(person.id,person.full_name||person.username||'Friend');
+ return row;
+}
 async function loadMessageFriends(){
  const list=document.getElementById('messageFriendsList');
  if(!list||!currentUser)return;
@@ -1371,20 +1402,30 @@ async function loadMessageFriends(){
   if(otherId&&!latestByPerson.has(otherId))latestByPerson.set(otherId,msg);
  }
  list.innerHTML='';
- if(!latestByPerson.size){list.textContent='No conversations yet. Start a private chat from a friend’s profile or the Friends page.';return;}
+ if(!latestByPerson.size){list.textContent='No conversations yet. Your chats will appear here.';}
  for(const [id,msg] of latestByPerson){
   const {data:person,error:profileError}=await db.from('profiles').select('id,username,full_name,avatar_url').eq('id',id).maybeSingle();
   if(profileError||!person)continue;
-  const row=document.createElement('button');row.type='button';row.className='friend-entry';row.style.cssText='display:flex;width:100%;align-items:center;gap:12px;text-align:left;background:#fff;color:#222;border:0;border-bottom:1px solid #e4e6eb;border-radius:0;padding:12px 4px';
-  const avatar=document.createElement('img');avatar.className='friend-avatar';avatar.alt='';if(person.avatar_url)avatar.src=person.avatar_url;
-  const details=document.createElement('span');details.style.cssText='display:flex;flex-direction:column;min-width:0;gap:4px;flex:1';
-  const name=document.createElement('strong');name.textContent=person.full_name||person.username||'Vin App user';
-  const preview=document.createElement('span');preview.textContent=(msg.sender_id===currentUser.id?'You: ':'')+(msg.content||'');preview.style.cssText='font-size:13px;color:#65676b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px';
-  details.append(name,preview);
-  const hint=document.createElement('span');hint.textContent='Open →';hint.style.cssText='margin-left:auto;color:#1877f2;font-size:13px';
-  row.append(avatar,details,hint);row.onclick=()=>openConversation(person.id,person.full_name||person.username||'Friend');list.appendChild(row);
+  list.appendChild(makeMessagePersonRow(person,(msg.sender_id===currentUser.id?'You: ':'')+(msg.content||'')));
  }
- if(!list.children.length)list.textContent='No conversations to show yet.';
+ if(latestByPerson.size&&!list.children.length)list.textContent='No conversations to show yet.';
+ await loadMessageContacts();
+}
+async function loadMessageContacts(){
+ const list=document.getElementById('messageContactsList');
+ if(!list||!currentUser)return;
+ list.textContent='Loading friends...';
+ const {data,error}=await db.from('friend_requests').select('sender_id,recipient_id').eq('status','accepted').or('sender_id.eq.'+currentUser.id+',recipient_id.eq.'+currentUser.id);
+ if(error){list.textContent='Could not load friends: '+error.message;return;}
+ const ids=[...new Set((data||[]).map(r=>r.sender_id===currentUser.id?r.recipient_id:r.sender_id).filter(Boolean))];
+ if(!ids.length){list.textContent='Add friends first to start a new chat.';return;}
+ list.innerHTML='';
+ for(const id of ids){
+  const {data:person,error:profileError}=await db.from('profiles').select('id,username,full_name,avatar_url').eq('id',id).maybeSingle();
+  if(profileError||!person)continue;
+  list.appendChild(makeMessagePersonRow(person,'Friend · Start a conversation'));
+ }
+ if(!list.children.length)list.textContent='No friends to show yet.';
 }
 function backToMessageInbox(){
  activeConversationUser=null;
@@ -1411,16 +1452,19 @@ function openConversation(userId,displayName){
  if(!currentUser||!activeConversationUser)return;
  const list=document.getElementById('messageList');
  list.textContent='Loading messages...';
- const {data,error}=await db.from('messages').select('*').or('and(sender_id.eq.'+currentUser.id+',receiver_id.eq.'+activeConversationUser+'),and(sender_id.eq.'+activeConversationUser+',receiver_id.eq.'+currentUser.id+')').order('created_at',{ascending:true});
- if(error){list.textContent=error.message;return;}
+ const conversationId=activeConversationUser;
+ const {data,error}=await db.from('messages').select('id,sender_id,receiver_id,content,created_at').or('and(sender_id.eq.'+currentUser.id+',receiver_id.eq.'+conversationId+'),and(sender_id.eq.'+conversationId+',receiver_id.eq.'+currentUser.id+')').order('created_at',{ascending:true});
+ if(error){list.textContent='Could not load messages: '+error.message;return;}
+ if(activeConversationUser!==conversationId)return;
  list.innerHTML='';
- for(const msg of (data||[])){
+ if(!data||!data.length){list.textContent='No messages yet. Say hello!';return;}
+ for(const msg of data){
   const item=document.createElement('div');
-  item.className='message-item';
-  item.textContent=(msg.sender_id===currentUser.id?'You: ':'Friend: ')+msg.content;
+  item.className='message-item '+(msg.sender_id===currentUser.id?'message-mine':'message-theirs');
+  item.textContent=msg.content||'';
   list.appendChild(item);
  }
- if(!data||!data.length)list.textContent='No messages yet. Say hello!';
+ list.scrollTop=list.scrollHeight;
 }
  async function sendPrivateMessage(){
  const box=document.getElementById('privateMessageText');
@@ -1431,6 +1475,7 @@ function openConversation(userId,displayName){
  if(error){alert('Message could not be sent: '+error.message);return;}
  box.value='';
  await loadPrivateMessages();
+ box.focus();
 }
  function closeConversation(){
  activeConversationUser=null;
