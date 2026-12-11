@@ -419,7 +419,7 @@ body.vin-dark .composer-top textarea{background:#3a3b3c;color:#e4e6eb}
 </section>
 </div>
 </main>
-<div id="musicPickerBackdrop" class="music-picker-backdrop" role="dialog" aria-modal="true" aria-label="Choose music" onclick="if(event.target===this)closeMusicPicker()"><section class="music-picker"><div class="music-picker-head"><h2 style="margin:0">🎵 Add music</h2><button type="button" class="secondary" onclick="closeMusicPicker()">✕</button></div><p class="muted">Search free tracks to preview and add to your post or story.</p><div class="music-picker-search"><input id="musicSearchInput" type="search" placeholder="Search songs, moods or genres..." onkeydown="if(event.key==='Enter')searchVinMusic()"><button type="button" onclick="searchVinMusic()">Search</button></div><div class="music-source-switch"><button type="button" class="secondary" onclick="searchVinMusic()">Internet Archive CC0</button><button type="button" class="secondary" onclick="searchWSOSMusic()">Browse CC0 songs</button></div><div id="musicPickerResults">Loading music...</div><p class="music-credit">Free, commercially-usable music from Openverse. Track licences and credits are shown with each selection.</p></section></div>
+<div id="musicPickerBackdrop" class="music-picker-backdrop" role="dialog" aria-modal="true" aria-label="Choose music" onclick="if(event.target===this)closeMusicPicker()"><section class="music-picker"><div class="music-picker-head"><h2 style="margin:0">🎵 Add music</h2><button type="button" class="secondary" onclick="closeMusicPicker()">✕</button></div><p class="muted">Search free tracks to preview and add to your post or story.</p><div class="music-picker-search"><input id="musicSearchInput" type="search" placeholder="Search songs, moods or genres..." onkeydown="if(event.key==='Enter')searchVinMusic()"><button type="button" onclick="searchVinMusic()">Search</button></div><div class="music-source-switch"><button type="button" class="secondary" onclick="searchVinMusic()">Openverse music</button><button type="button" class="secondary" onclick="searchWSOSMusic()">More music</button></div><div id="musicPickerResults">Loading music...</div><p class="music-credit">Free, commercially-usable music from Openverse. Track licences and credits are shown with each selection.</p></section></div>
 <script>
 const SUPABASE_URL = "https://rtkehyswdsztzequfqfj.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Ftk2HJc55yRtsGRSQkGA5A_A2JQeHnb";
@@ -573,11 +573,14 @@ async function searchVinMusic(){
  const q=(input?.value||'').trim()||'music';
  box.textContent='Searching free music…';
  try{
-  const params=new URLSearchParams({q,license_type:'commercial',extension:'mp3',category:'music',page_size:'40',mature:'false'});
+  // Openverse allows at most 20 results per anonymous request. Its commercial
+  // licence filter already enforces commercial-use eligibility; don't apply a
+  // second incomplete licence allow-list that silently removes valid tracks.
+  const params=new URLSearchParams({q,license_type:'commercial',extension:'mp3',category:'music',page_size:'20',mature:'false',filter_dead:'true'});
   const response=await fetch('https://api.openverse.org/v1/audio/?'+params.toString(),{headers:{Accept:'application/json'}});
   if(!response.ok)throw new Error('Openverse returned '+response.status);
   const result=await response.json();
-  const tracks=(result.results||[]).filter(t=>t.category==='music'&&t.url&&/^https?:/i.test(t.url)&&['cc0','by','by-sa','pdm'].includes(String(t.license||'').toLowerCase())&&Number(t.duration||0)>=45000&&!/sound effect|foley|ambient noise|field recording|speech|interview|alarm|footstep/i.test((t.title||'')+' '+(t.tags||[]).map(x=>x.name||x).join(' ')));
+  const tracks=(result.results||[]).filter(t=>t.category==='music'&&t.url&&/^https?:/i.test(t.url)&&Number(t.duration||0)>=20000&&!/sound effect|foley|ambient noise|field recording|speech|interview|alarm|footstep/i.test((t.title||'')+' '+(t.tags||[]).map(x=>x.name||x).join(' ')));
   box.innerHTML='';
   if(!tracks.length){box.textContent='No playable commercially-usable MP3 tracks found for that search. Try another genre or title.';return;}
   for(const track of tracks){
