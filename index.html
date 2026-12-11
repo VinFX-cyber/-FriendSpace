@@ -282,6 +282,40 @@ body.vin-dark .composer-top textarea{background:#3a3b3c;color:#e4e6eb}
 
 #musicPickerResults .vin-preview-player{display:block!important;visibility:visible!important;opacity:1!important;grid-column:1/-1!important;width:100%!important;min-height:64px!important;}
 #musicPickerResults .vin-preview-player audio{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;height:48px!important;}
+
+/* Vin App feed polish: compact mobile header, visible search, and cleaner feed */
+@media(max-width:700px){
+  .site-header{position:sticky;top:0;z-index:50;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:9px 12px;gap:8px}
+  .brand{font-size:21px;flex:1}
+  .header-search{display:flex!important;order:3;flex:0 0 100%;width:100%;max-width:none;margin:0;padding:6px 10px;min-height:40px}
+  .header-search input{width:100%;font-size:15px;padding:7px 4px}
+  .header-search button{padding:8px 12px;margin:0}
+  .header-links{order:2;margin-left:0;display:flex;gap:3px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+  .header-links::-webkit-scrollbar{display:none}
+  .header-links a{min-width:40px;height:38px;padding:0 7px;font-size:18px}
+  .header-links a span{display:none}
+  main{padding:8px!important}
+  .fb-center{width:100%;max-width:none}
+  .welcome-row{padding:4px 3px}
+  .stories-strip{display:flex;gap:9px;overflow-x:auto;padding:5px 2px 12px;scroll-snap-type:x mandatory}
+  .story-tile{flex:0 0 112px;min-width:112px;scroll-snap-align:start;border-radius:12px;overflow:hidden}
+  .create-post-card{padding:12px!important;margin:0 0 13px;border-radius:12px}
+  .composer-top{gap:9px;align-items:flex-start}
+  .composer-top .avatar{width:40px;height:40px;flex:0 0 40px}
+  #postContent{min-height:44px;max-height:110px;font-size:15px}
+  .composer-tools{gap:8px;flex-wrap:wrap}
+  .create-post-card input[type=file]{max-width:100%;font-size:13px}
+  .create-post-card>button:last-child{width:100%;margin-top:10px}
+  .feed-heading{font-size:19px;margin:13px 3px 10px}
+  #feed .post{padding:13px!important;margin-bottom:11px;border-radius:12px}
+  .post-media,.post video,.post img{max-width:100%;height:auto}
+  .app-page{margin:10px auto;padding:13px;border-radius:12px}
+}
+@media(min-width:701px){
+  .header-search{order:2;flex:1 1 260px;max-width:420px}
+  .header-links{order:3}
+}
+
 </style>
 </head>
 <body>
