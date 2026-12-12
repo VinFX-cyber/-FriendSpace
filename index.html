@@ -357,6 +357,55 @@ body.vin-dark .composer-top textarea{background:#3a3b3c;color:#e4e6eb}
 .vin-editor-track{position:absolute;left:12px;right:12px;bottom:12px;padding:9px 12px;background:#222c;border-radius:12px;color:white;font-size:13px}
 @media(min-width:700px){.vin-editor{left:50%;width:min(100%,600px);transform:translateX(-50%);box-shadow:0 0 0 100vmax #000b}}
 
+
+/* Vin App visual refresh — presentation only; preserves existing controls and data logic */
+:root{--fs-blue:#0866ff;--fs-blue-dark:#0757d8;--fs-bg:#f5f7fb;--fs-card:#fff;--fs-text:#172033;--fs-muted:#687386;--fs-border:#e7ebf2;--fs-shadow:0 2px 12px rgba(20,35,60,.07)}
+body{background:var(--fs-bg);color:var(--fs-text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+.site-header{background:rgba(255,255,255,.97);border-bottom:1px solid #e8edf5;box-shadow:0 3px 14px rgba(20,35,60,.06);gap:14px}
+.brand{letter-spacing:-.7px;font-weight:850}
+.header-search{background:#f1f4f9;border:1px solid #edf0f5;border-radius:24px}
+.header-search:focus-within{border-color:#b8d1ff;box-shadow:0 0 0 3px rgba(8,102,255,.09)}
+.header-links a{border-radius:12px;transition:background .15s ease,color .15s ease}
+.header-links a:hover,.header-links a:focus{background:#edf4ff;color:var(--fs-blue)}
+main{padding-top:18px!important}
+section,.card,.post,.profile,.message,.feed,.panel,.auth-box,.form-container,.app-page{border-color:var(--fs-border);border-radius:16px;box-shadow:var(--fs-shadow)}
+.app-page{overflow:hidden}
+.create-post-card{border-radius:16px!important}
+.composer-top textarea{background:#f3f5f9!important;border:1px solid transparent!important;border-radius:24px!important;padding:13px 16px!important;transition:border-color .15s,box-shadow .15s}
+.composer-top textarea:focus{background:#fff!important;border-color:#b8d1ff!important}
+.composer-tools{border-color:#edf0f5}
+.create-post-card button,.vin-editor-share{box-shadow:0 3px 9px rgba(8,102,255,.18)}
+#feed .post{border-radius:16px!important;border:1px solid #e8edf4!important;box-shadow:0 3px 14px rgba(20,35,60,.055)!important;padding:16px!important}
+.post-head{gap:11px}
+.post-avatar,.friend-avatar,.person-avatar{outline:2px solid #fff;box-shadow:0 0 0 1px #e5eaf2}
+.post-content{line-height:1.6;color:#263247}
+.post-actions{border-color:#edf0f5}
+.post-actions button{border-radius:10px;transition:background .15s,color .15s}
+.post-actions button:active,.header-links a:active,.side-nav a:active{transform:scale(.98)}
+.stories-strip{padding-top:10px}
+.story-tile{border-radius:16px;border-color:#e7ebf2;box-shadow:0 2px 9px rgba(20,35,60,.06);transition:transform .15s,box-shadow .15s}
+.story-tile:active{transform:scale(.98)}
+.sidebar-card{border-radius:16px;border-color:#e7ebf2;box-shadow:var(--fs-shadow)}
+.side-nav a{border-radius:11px}
+button,.button,[type=submit]{border-radius:10px;transition:background .15s,transform .15s,box-shadow .15s}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid rgba(8,102,255,.24);outline-offset:2px}
+input,textarea,select{border-color:#dce2ec;border-radius:11px}
+.public-profile-card .profile-inner,.profile-settings-inner{border-radius:18px;box-shadow:0 8px 30px rgba(20,35,60,.08)}
+@media(max-width:700px){
+ .site-header{padding:9px 12px;gap:8px}
+ .brand{font-size:22px}
+ .header-links{padding:2px 0 4px}
+ .header-links a{border-radius:10px}
+ main{padding:8px 9px 24px!important}
+ .app-page{margin:9px auto;padding:12px}
+ .create-post-card{padding:13px!important}
+ #feed .post{padding:13px!important;margin-bottom:12px}
+ .post-actions{gap:3px}
+ .post-actions button{padding:10px 3px;font-size:13px}
+ .stories-strip{padding-bottom:13px}
+ .story-tile{flex-basis:116px;min-width:116px;height:170px}
+}
+
 </style>
 </head>
 <body>
