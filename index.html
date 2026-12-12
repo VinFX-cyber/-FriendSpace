@@ -688,8 +688,8 @@ async function searchVinMusic(){
    const choose=document.createElement('button');choose.type='button';choose.className='music-use-button';choose.textContent='Use song';
    choose.onclick=()=>{
     const chosen={...chosenTrack};
-    if(vinMusicTarget==='story'){vinSelectedStoryMusic=chosen;const label=document.getElementById('storyMusicSelected');if(label){label.textContent='♫ '+chosen.title;label.style.display='block';}const v=document.querySelector('#vinEditorStage video');if(v){v.muted=true;vinStopEditorAudio();}}
-    else if(vinMusicTarget==='reel'){vinSelectedReelMusic=chosen;const label=document.getElementById('reelMusicSelected');if(label){label.textContent='♫ '+chosen.title;label.style.display='block';}const v=document.querySelector('#vinEditorStage video');if(v){v.muted=true;vinStopEditorAudio();}}
+    if(vinMusicTarget==='story'){vinSelectedStoryMusic=chosen;const label=document.getElementById('storyMusicSelected');if(label){label.textContent='♫ '+chosen.title;label.style.display='block';}const v=document.querySelector('#vinEditorStage video');if(v){v.muted=true;vinStopEditorAudio();if(!v.paused)vinPlayEditorMusic(v);}}
+    else if(vinMusicTarget==='reel'){vinSelectedReelMusic=chosen;const label=document.getElementById('reelMusicSelected');if(label){label.textContent='♫ '+chosen.title;label.style.display='block';}const v=document.querySelector('#vinEditorStage video');if(v){v.muted=true;vinStopEditorAudio();if(!v.paused)vinPlayEditorMusic(v);}}
     else{vinSelectedPostMusic=chosen;const label=document.getElementById('postMusicSelected');if(label)label.textContent='🎵 '+chosen.title;}
     closeMusicPicker();
    };
