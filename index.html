@@ -1520,10 +1520,61 @@ function openReelCreator(){openFeaturePage('Reels');const area=document.getEleme
 function openFeaturePage(name,event){
  if(event)event.preventDefault();document.querySelector('.fb-layout').style.display='none';hideAppPages();const page=document.getElementById('featurePage');page.style.display='block';document.getElementById('featureTitle').textContent=name;const area=document.getElementById('featureContent');
  if(name==='Saved'){area.innerHTML='<p class="muted">Posts you save are kept in your browser on this device.</p><div id="savedPostsList">Loading saved posts...</div>';loadSavedPosts();window.scrollTo({top:0,behavior:'smooth'});return;}
+ if(name==='Groups'){area.innerHTML='<div class="card" style="padding:16px;margin-bottom:16px"><h3>Create a group</h3><form id="vinGroupForm"><label for="vinGroupName">Group name</label><input id="vinGroupName" maxlength="80" required placeholder="e.g. Football Fans"><label for="vinGroupDescription">Description</label><textarea id="vinGroupDescription" maxlength="1000" rows="3" placeholder="What is this group about?"></textarea><label for="vinGroupPrivacy">Privacy</label><select id="vinGroupPrivacy"><option value="public">Public — anyone can join</option><option value="private">Private — only you can see it for now</option></select><button type="submit">Create group</button><p id="vinGroupStatus" class="muted" aria-live="polite"></p></form></div><h3>Discover groups</h3><div id="vinGroupsList">Loading groups...</div>';document.getElementById('vinGroupForm').addEventListener('submit',createVinGroup);loadVinGroups();window.scrollTo({top:0,behavior:'smooth'});return;}
  if(name==='Reels'){area.innerHTML='<div class="page-title-row"><button type="button" onclick="openReelCreator()">＋ Create a Reel</button></div><h3>Reels</h3><div id="reelsFeed">Loading Reels...</div>';loadReels();window.scrollTo({top:0,behavior:'smooth'});return;}if(name==='Videos'){area.innerHTML='<p class="muted">Videos shared on Vin App</p><div id="videoFeed">Loading videos...</div>';loadVideoFeed();window.scrollTo({top:0,behavior:'smooth'});return;}
  if(name==='Stories'){area.innerHTML='<div class="page-title-row"><button type="button" onclick="openStoryCreator()">＋ Create a Story</button></div><p class="muted">Stories remain visible for 24 hours.</p><div id="storyViewerList">Loading stories...</div>';loadStoryViewer();window.scrollTo({top:0,behavior:'smooth'});return;}
- const descriptions={Stories:'Share photos and videos that stay visible for 24 hours. Add a caption and optional SoundFreely music.',Groups:'Find and connect with people around shared interests. Group creation and membership are not available yet.',Reels:'Create and watch short videos. Choose a video, add optional SoundFreely music, and share it with the Vin App community.',Videos:'Browse video posts shared by people on Vin App. Use the video controls to play each post.',Marketplace:'Marketplace is a planned space to discover items people share for sale.',Saved:'Your saved posts are stored on this device and can be opened from this section.',Memories:'Look back on moments and posts from your time on Vin App. A dedicated memories archive is not available yet.',Birthdays:'Birthday reminders will appear here when birthday details are added to profiles.',Events:'Discover and organize events with your friends. Event creation is not available yet.', 'Invite friends':'Search for people using the search bar at the top of Vin App, then send them a friend request.', 'Help & support':'Use your profile, friends, messages and notifications sections for the features currently available.', 'Password and security':'Your account password is managed securely by Supabase authentication. Use password reset on the sign-in screen if needed.',Privacy:'Review what you share and avoid posting private information. Detailed audience controls are not available yet.', 'Profile and tagging':'Advanced profile and tagging controls are not available yet.',Blocking:'Account blocking controls are not available yet.', 'Active status':'Online status controls are not available yet.', 'Activity log':'A dedicated account activity history is not available yet.', 'Terms of Service':'Vin App terms of service will be published here.', 'Privacy Policy':'Vin App privacy policy will be published here.'};
+ const descriptions={Stories:'Share photos and videos that stay visible for 24 hours. Add a caption and optional SoundFreely music.',Groups:'Create public or private groups, discover public communities, and join or leave groups.',Reels:'Create and watch short videos. Choose a video, add optional SoundFreely music, and share it with the Vin App community.',Videos:'Browse video posts shared by people on Vin App. Use the video controls to play each post.',Marketplace:'Marketplace is a planned space to discover items people share for sale.',Saved:'Your saved posts are stored on this device and can be opened from this section.',Memories:'Look back on moments and posts from your time on Vin App. A dedicated memories archive is not available yet.',Birthdays:'Birthday reminders will appear here when birthday details are added to profiles.',Events:'Discover and organize events with your friends. Event creation is not available yet.', 'Invite friends':'Search for people using the search bar at the top of Vin App, then send them a friend request.', 'Help & support':'Use your profile, friends, messages and notifications sections for the features currently available.', 'Password and security':'Your account password is managed securely by Supabase authentication. Use password reset on the sign-in screen if needed.',Privacy:'Review what you share and avoid posting private information. Detailed audience controls are not available yet.', 'Profile and tagging':'Advanced profile and tagging controls are not available yet.',Blocking:'Account blocking controls are not available yet.', 'Active status':'Online status controls are not available yet.', 'Activity log':'A dedicated account activity history is not available yet.', 'Terms of Service':'Vin App terms of service will be published here.', 'Privacy Policy':'Vin App privacy policy will be published here.'};
  area.textContent=descriptions[name]||'This section is ready for its feature setup.';window.scrollTo({top:0,behavior:'smooth'});
+}
+
+async function loadVinGroups(){
+ const list=document.getElementById('vinGroupsList');if(!list||!currentUser)return;
+ list.textContent='Loading groups...';
+ const [{data:groups,error},{data:members,error:memberError}]=await Promise.all([
+  db.from('vin_groups').select('id,name,description,privacy,owner_id,created_at').order('created_at',{ascending:false}),
+  db.from('vin_group_members').select('group_id,role,status').eq('user_id',currentUser.id).eq('status','active')
+ ]);
+ if(error){list.textContent='Could not load groups: '+error.message;return;}
+ if(memberError){list.textContent='Could not load your group memberships: '+memberError.message;return;}
+ const membership=new Map((members||[]).map(m=>[m.group_id,m]));
+ list.innerHTML='';
+ if(!groups||!groups.length){list.textContent='No groups yet. Create the first group!';return;}
+ groups.forEach(group=>{
+  const card=document.createElement('article');card.className='card';card.style.cssText='padding:16px;margin:12px 0';
+  const title=document.createElement('h3');title.textContent=group.name;
+  const privacy=document.createElement('small');privacy.className='muted';privacy.textContent=group.privacy==='public'?'Public group':'Private group';
+  const desc=document.createElement('p');desc.textContent=group.description||'No description yet.';
+  const status=document.createElement('p');status.className='muted';
+  const member=membership.get(group.id);
+  const action=document.createElement('button');action.type='button';
+  if(member&&member.role==='owner'){status.textContent='You created this group';action.textContent='Owner';action.disabled=true;}
+  else if(member){status.textContent='You are a member';action.textContent='Leave group';action.className='secondary';action.addEventListener('click',()=>leaveVinGroup(group.id));}
+  else{status.textContent='Join this community';action.textContent='Join group';action.addEventListener('click',()=>joinVinGroup(group.id));}
+  card.append(title,privacy,desc,status,action);list.appendChild(card);
+ });
+}
+async function createVinGroup(event){
+ event.preventDefault();if(!currentUser){alert('Please log in first.');return;}
+ const form=document.getElementById('vinGroupForm'),status=document.getElementById('vinGroupStatus'),button=form.querySelector('button[type="submit"]');
+ const name=document.getElementById('vinGroupName').value.trim(),description=document.getElementById('vinGroupDescription').value.trim(),privacy=document.getElementById('vinGroupPrivacy').value;
+ if(name.length<2){status.textContent='Enter a group name with at least 2 characters.';return;}
+ button.disabled=true;button.textContent='Creating...';status.textContent='';
+ const {error}=await db.from('vin_groups').insert({name,description,privacy,owner_id:currentUser.id});
+ button.disabled=false;button.textContent='Create group';
+ if(error){status.textContent='Could not create group: '+error.message;return;}
+ form.reset();status.textContent='Your group has been created.';await loadVinGroups();
+}
+async function joinVinGroup(groupId){
+ if(!currentUser)return;
+ const {error}=await db.from('vin_group_members').insert({group_id:groupId,user_id:currentUser.id,role:'member',status:'active'});
+ if(error){alert('Could not join this group: '+error.message);return;}
+ await loadVinGroups();
+}
+async function leaveVinGroup(groupId){
+ if(!currentUser||!confirm('Leave this group?'))return;
+ const {error}=await db.from('vin_group_members').delete().eq('group_id',groupId).eq('user_id',currentUser.id);
+ if(error){alert('Could not leave this group: '+error.message);return;}
+ await loadVinGroups();
 }
 
 async function createReel(){
