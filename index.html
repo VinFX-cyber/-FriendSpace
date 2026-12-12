@@ -812,21 +812,14 @@ function vinPreviewEditorMedia(input){
  stage.insertBefore(media,stage.firstChild);
 }
 function vinPlayEditorMusic(video){
- const track=vinEditorKind==='story'?vinSelectedStoryMusic:vinSelectedReelMusic;
- if(!track?.streamUrl)return;
- video.muted=true;
- if(!vinEditorAudio){vinEditorAudio=new Audio(track.streamUrl);vinEditorAudio.preload='auto';}
- if(vinEditorAudio.src!==track.streamUrl)vinEditorAudio.src=track.streamUrl;
- const p=vinEditorAudio.play();if(p?.catch)p.catch(()=>{});
+ // Keep the source video's own sound intact. A separate music stream is not
+ // merged into the uploaded file, so do not layer an unsynchronised track.
+ if(video)video.muted=false;
 }
 function vinAttachMusicToVideo(video,track){
- if(!track?.streamUrl)return;
- const audio=new Audio(track.streamUrl);audio.preload='none';audio.playsInline=true;
- video.muted=true;
- video.addEventListener('play',()=>{if(Number.isFinite(video.currentTime)&&audio.readyState>0)audio.currentTime=video.currentTime;const p=audio.play();if(p?.catch)p.catch(()=>{});});
- video.addEventListener('pause',()=>audio.pause());
- video.addEventListener('seeking',()=>{if(audio.readyState>0)audio.currentTime=video.currentTime;});
- video.addEventListener('ended',()=>audio.pause());
+ // External tracks are not muxed into the uploaded video. Preserve its
+ // original audio rather than playing a second, drifting audio stream.
+ if(video)video.muted=false;
 }
 
 async function createStory(){
@@ -844,7 +837,7 @@ async function createStory(){
   const {data:pub}=db.storage.from('posts-media').getPublicUrl(path);
   const {error}=await db.from('posts').insert({user_id:currentUser.id,content:'[VIN_STORY] '+caption+(vinMusicMarker(vinSelectedStoryMusic)?'\n'+vinMusicMarker(vinSelectedStoryMusic):''),media_url:pub.publicUrl,media_type:file.type.startsWith('video/')?'video':'image'});
   if(error){alert('Could not publish story: '+error.message);return;}
-  vinSelectedStoryMusic=null;alert('Your story has been shared.');await loadStoryViewer();await loadStories();
+  vinSelectedStoryMusic=null;openFeaturePage('Stories');await loadStoryViewer();await loadStories();
  }catch(error){alert('Could not publish your story: '+(error?.message||'Please try again.'));}
  finally{storyPublishing=false;}
 }
@@ -852,7 +845,7 @@ async function loadStories(){
  const strip=document.getElementById('storiesStrip');if(!strip||!currentUser)return;
  const {data,error}=await db.from('posts').select('id,user_id,content,media_url,media_type,created_at').like('content','[VIN_STORY] %').gte('created_at',new Date(Date.now()-86400000).toISOString()).order('created_at',{ascending:false});
  if(error)return;
- strip.innerHTML='<button type="button" class="story-tile create-story" onclick="openFeaturePage(\'Stories\')"><span class="story-plus">＋</span><strong>Create story</strong></button>';
+ strip.innerHTML='<button type="button" class="story-tile create-story" onclick="openStoryCreator()"><span class="story-plus">＋</span><strong>Create story</strong></button>';
  for(const story of (data||[])){
   const {data:profile}=await db.from('profiles').select('username,full_name').eq('id',story.user_id).maybeSingle();
   const tile=document.createElement('button');tile.type='button';tile.className='story-tile story-placeholder';tile.style.backgroundImage='linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.72)),url('+JSON.stringify(story.media_url)+')';tile.style.backgroundSize='cover';tile.style.backgroundPosition='center';tile.onclick=()=>viewStory(story.id);
@@ -867,15 +860,15 @@ async function loadStoryViewer(){
  area.innerHTML='';if(!data?.length){area.textContent='No active stories yet. Be the first to share one!';return;}
  for(const story of data){
   const {data:profile}=await db.from('profiles').select('username,full_name').eq('id',story.user_id).maybeSingle();
-  const card=document.createElement('article');card.className='post';
+  const card=document.createElement('article');card.className='post';card.dataset.storyId=story.id;
   const heading=document.createElement('strong');heading.textContent=(profile?.full_name||profile?.username||'Vin App user')+' · '+new Date(story.created_at).toLocaleString();
   const caption=document.createElement('p');caption.textContent=vinVisibleText(story.content);card.append(heading,caption);const storyMusic=vinExtractMusic(story.content);
-  if(story.media_type==='video'){const v=document.createElement('video');v.src=story.media_url;v.controls=true;v.playsInline=true;v.style.width='100%';if(storyMusic)vinAttachMusicToVideo(v,storyMusic);card.appendChild(v);}
+  if(story.media_type==='video'){const v=document.createElement('video');v.src=story.media_url;v.controls=true;v.playsInline=true;v.preload='metadata';v.style.width='100%';card.appendChild(v);}
   else{const img=document.createElement('img');img.src=story.media_url;img.alt='Story';img.style.width='100%';card.appendChild(img);}
   area.appendChild(card);
  }
 }
-async function viewStory(id){openFeaturePage('Stories');await loadStoryViewer();const card=document.querySelector('#storyViewerList article');if(card)card.scrollIntoView({behavior:'smooth',block:'start'});}
+async function viewStory(id){openFeaturePage('Stories');await loadStoryViewer();const card=document.querySelector('#storyViewerList article[data-story-id="'+id+'"]');if(card)card.scrollIntoView({behavior:'smooth',block:'start'});}
 
 
 function savedPostKey(){return 'vinSavedPosts_'+(currentUser?.id||'guest');}
@@ -947,9 +940,10 @@ async function loadPosts(){
    const media=post.media_type==='video'?document.createElement('video'):document.createElement('img');
    media.className='post-media';
    media.src=post.media_url;
-   if(post.media_type==='video'){media.controls=true;media.playsInline=true;}
+   if(post.media_type==='video'){media.controls=true;media.playsInline=true;media.preload='metadata';}
    else media.alt='Post photo';
-   div.append(head,content,media);const attachedMusic=vinExtractMusic(post.content);if(attachedMusic)vinAppendMusicPlayer(div,attachedMusic);
+   div.append(head,content,media);
+   const attachedMusic=vinExtractMusic(post.content);if(attachedMusic&&post.media_type!=='video')vinAppendMusicPlayer(div,attachedMusic);
   }else{div.append(head,content);const attachedMusic=vinExtractMusic(post.content);if(attachedMusic)vinAppendMusicPlayer(div,attachedMusic);}
   const actions=document.createElement('div');
   actions.className='post-actions';
@@ -1412,11 +1406,13 @@ function openMenuPage(event){
 function openSettingsPage(event){
  if(event)event.preventDefault();document.querySelector('.fb-layout').style.display='none';hideAppPages();document.getElementById('settingsPage').style.display='block';window.scrollTo({top:0,behavior:'smooth'});
 }
+function openStoryCreator(){openFeaturePage('Stories');const area=document.getElementById('featureContent');const mount=document.createElement('div');mount.id='vinCreatorMount';area.prepend(mount);renderVinCreatorEditor('story');}
+function openReelCreator(){openFeaturePage('Reels');const area=document.getElementById('featureContent');const mount=document.createElement('div');mount.id='vinCreatorMount';area.prepend(mount);renderVinCreatorEditor('reel');}
 function openFeaturePage(name,event){
  if(event)event.preventDefault();document.querySelector('.fb-layout').style.display='none';hideAppPages();const page=document.getElementById('featurePage');page.style.display='block';document.getElementById('featureTitle').textContent=name;const area=document.getElementById('featureContent');
  if(name==='Saved'){area.innerHTML='<p class="muted">Posts you save are kept in your browser on this device.</p><div id="savedPostsList">Loading saved posts...</div>';loadSavedPosts();window.scrollTo({top:0,behavior:'smooth'});return;}
- if(name==='Reels'){area.innerHTML='<div id="vinCreatorMount"></div><h3>Reels</h3><div id="reelsFeed">Loading Reels...</div>';renderVinCreatorEditor('reel');loadReels();window.scrollTo({top:0,behavior:'smooth'});return;}if(name==='Videos'){area.innerHTML='<p class="muted">Videos shared on Vin App</p><div id="videoFeed">Loading videos...</div>';loadVideoFeed();window.scrollTo({top:0,behavior:'smooth'});return;}
- if(name==='Stories'){area.innerHTML='<div id="vinCreatorMount"></div><p class="muted">Stories remain visible for 24 hours.</p><div id="storyViewerList">Loading stories...</div>';renderVinCreatorEditor('story');loadStoryViewer();window.scrollTo({top:0,behavior:'smooth'});return;}
+ if(name==='Reels'){area.innerHTML='<div class="page-title-row"><button type="button" onclick="openReelCreator()">＋ Create a Reel</button></div><h3>Reels</h3><div id="reelsFeed">Loading Reels...</div>';loadReels();window.scrollTo({top:0,behavior:'smooth'});return;}if(name==='Videos'){area.innerHTML='<p class="muted">Videos shared on Vin App</p><div id="videoFeed">Loading videos...</div>';loadVideoFeed();window.scrollTo({top:0,behavior:'smooth'});return;}
+ if(name==='Stories'){area.innerHTML='<div class="page-title-row"><button type="button" onclick="openStoryCreator()">＋ Create a Story</button></div><p class="muted">Stories remain visible for 24 hours.</p><div id="storyViewerList">Loading stories...</div>';loadStoryViewer();window.scrollTo({top:0,behavior:'smooth'});return;}
  const descriptions={Stories:'Share photos and videos that stay visible for 24 hours. Add a caption and optional SoundFreely music.',Groups:'Find and connect with people around shared interests. Group creation and membership are not available yet.',Reels:'Create and watch short videos. Choose a video, add optional SoundFreely music, and share it with the Vin App community.',Videos:'Browse video posts shared by people on Vin App. Use the video controls to play each post.',Marketplace:'Marketplace is a planned space to discover items people share for sale.',Saved:'Your saved posts are stored on this device and can be opened from this section.',Memories:'Look back on moments and posts from your time on Vin App. A dedicated memories archive is not available yet.',Birthdays:'Birthday reminders will appear here when birthday details are added to profiles.',Events:'Discover and organize events with your friends. Event creation is not available yet.', 'Invite friends':'Search for people using the search bar at the top of Vin App, then send them a friend request.', 'Help & support':'Use your profile, friends, messages and notifications sections for the features currently available.', 'Password and security':'Your account password is managed securely by Supabase authentication. Use password reset on the sign-in screen if needed.',Privacy:'Review what you share and avoid posting private information. Detailed audience controls are not available yet.', 'Profile and tagging':'Advanced profile and tagging controls are not available yet.',Blocking:'Account blocking controls are not available yet.', 'Active status':'Online status controls are not available yet.', 'Activity log':'A dedicated account activity history is not available yet.', 'Terms of Service':'Vin App terms of service will be published here.', 'Privacy Policy':'Vin App privacy policy will be published here.'};
  area.textContent=descriptions[name]||'This section is ready for its feature setup.';window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -1437,7 +1433,7 @@ async function createReel(){
   const content='[VIN_REEL] '+caption+(vinMusicMarker(vinSelectedReelMusic)?'\n'+vinMusicMarker(vinSelectedReelMusic):'');
   const {error}=await db.from('posts').insert({user_id:currentUser.id,content,media_url:pub.publicUrl,media_type:'video'});
   if(error){alert('Could not publish Reel: '+error.message);return;}
-  vinSelectedReelMusic=null;alert('Your Reel has been shared!');openFeaturePage('Reels');
+  vinSelectedReelMusic=null;openFeaturePage('Reels');
  }catch(error){alert('Could not publish your Reel: '+(error?.message||'Please try again.'));}
  finally{reelPublishing=false;}
 }
@@ -1452,7 +1448,7 @@ async function loadReels(){
   const heading=document.createElement('strong');heading.textContent=profile?.full_name||profile?.username||'Vin App user';
   const caption=document.createElement('p');caption.textContent=vinVisibleText(post.content);
   const video=document.createElement('video');video.className='post-media';video.src=post.media_url;video.controls=true;video.playsInline=true;video.preload='metadata';
-  card.append(heading,caption,video);const music=vinExtractMusic(post.content);if(music)vinAttachMusicToVideo(video,music);if(currentUser&&post.user_id===currentUser.id){const del=document.createElement('button');del.type='button';del.textContent='🗑️ Delete Reel';del.onclick=()=>deleteVinPost(post.id);card.appendChild(del);}area.appendChild(card);
+  card.append(heading,caption,video);if(currentUser&&post.user_id===currentUser.id){const del=document.createElement('button');del.type='button';del.textContent='🗑️ Delete Reel';del.onclick=()=>deleteVinPost(post.id);card.appendChild(del);}area.appendChild(card);
  }
 }
 
