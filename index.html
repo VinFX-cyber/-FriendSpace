@@ -1789,5 +1789,58 @@ db.auth.onAuthStateChange(async(event,session)=>{
 });
 </script>
 
+
+<script>
+/* Temporary Vin App diagnostic helper. Does not read or transmit account data. */
+(function(){
+  if(window.__vinDiagnosticsInstalled)return;
+  window.__vinDiagnosticsInstalled=true;
+  var entries=[];
+  function safe(value){
+    var text=String(value==null?'Unknown error':value);
+    return text.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi,'[email hidden]')
+      .replace(/(access_token|refresh_token|password|apikey|api_key)=([^&\\s]+)/gi,'$1=[hidden]')
+      .slice(0,1200);
+  }
+  function record(kind,message,source,line,column){
+    entries.push({time:new Date().toLocaleTimeString(),kind:kind,message:safe(message),source:safe(source||''),line:line||'',column:column||''});
+    if(entries.length>30)entries.shift();
+    render();
+  }
+  window.addEventListener('error',function(e){
+    record('JavaScript error',e.message||'Script error',e.filename,e.lineno,e.colno);
+  });
+  window.addEventListener('unhandledrejection',function(e){
+    var reason=e.reason;
+    record('Promise error',reason&&reason.stack?reason.stack:(reason&&reason.message)||reason);
+  });
+  function render(){
+    var out=document.getElementById('vinDiagnosticOutput');
+    var count=document.getElementById('vinDiagnosticCount');
+    if(count)count.textContent=entries.length+' error'+(entries.length===1?'':'s');
+    if(out)out.textContent=entries.length?entries.map(function(x){
+      return '['+x.time+'] '+x.kind+'\\n'+x.message+(x.source?'\\n'+x.source+(x.line?':'+x.line+':'+x.column:''):'');
+    }).join('\\n\\n'):'No JavaScript errors captured yet. Tap the app buttons that are not responding, then check here.';
+  }
+  var style=document.createElement('style');
+  style.textContent='#vinDiagnosticToggle{position:fixed;right:10px;bottom:12px;z-index:2147483646;background:#1b74e4;color:white;border:0;border-radius:20px;padding:10px 14px;font:600 13px Arial;box-shadow:0 2px 9px #0005}#vinDiagnosticPanel{display:none;position:fixed;inset:8% 4% 8%;z-index:2147483647;background:#fff;color:#17202a;border:2px solid #1b74e4;border-radius:12px;padding:14px;box-shadow:0 4px 24px #0008;font:14px Arial;overflow:auto}#vinDiagnosticPanel button{padding:10px;margin:5px 5px 8px 0;border:0;border-radius:8px;background:#e4e6eb;color:#17202a;font-weight:600}#vinDiagnosticOutput{white-space:pre-wrap;overflow-wrap:anywhere;background:#f2f4f7;padding:10px;border-radius:8px;font:12px/1.45 monospace;max-height:65%;overflow:auto}';
+  document.head.appendChild(style);
+  var toggle=document.createElement('button');
+  toggle.id='vinDiagnosticToggle';toggle.type='button';toggle.textContent='App diagnostics';
+  var panel=document.createElement('section');
+  panel.id='vinDiagnosticPanel';
+  panel.innerHTML='<strong>Vin App diagnostics</strong> <span id="vinDiagnosticCount">0 errors</span><div><button id="vinDiagnosticCopy" type="button">Copy report</button><button id="vinDiagnosticClear" type="button">Clear</button><button id="vinDiagnosticClose" type="button">Close</button></div><pre id="vinDiagnosticOutput"></pre><p style="font-size:12px;color:#555">Temporary troubleshooting only. This report contains error details, not your password or messages.</p>';
+  document.body.appendChild(toggle);document.body.appendChild(panel);
+  toggle.addEventListener('click',function(){panel.style.display='block';render();});
+  panel.querySelector('#vinDiagnosticClose').addEventListener('click',function(){panel.style.display='none';});
+  panel.querySelector('#vinDiagnosticClear').addEventListener('click',function(){entries=[];render();});
+  panel.querySelector('#vinDiagnosticCopy').addEventListener('click',function(){
+    var report=entries.map(function(x){return '['+x.time+'] '+x.kind+'\\n'+x.message+'\\n'+x.source+' '+x.line+':'+x.column;}).join('\\n\\n')||'No JavaScript errors captured yet.';
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(report).then(function(){alert('Diagnostic report copied.');}).catch(function(){alert('Copy failed. Please select and copy the report text.');});}
+    else{var area=document.createElement('textarea');area.value=report;panel.appendChild(area);area.select();try{document.execCommand('copy');alert('Diagnostic report copied.');}catch(e){alert('Please select and copy the report text.');}area.remove();}
+  });
+  render();
+})();
+</script>
 </body>
 </html>
