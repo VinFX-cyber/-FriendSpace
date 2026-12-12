@@ -1009,16 +1009,44 @@ async function loadSavedPosts(){
 }
 
 async function loadPosts(){
- const {data,error}=await db.from('posts').select('*').order('created_at',{ascending:false});
- if(error){document.getElementById('feed').textContent=error.message;return;}
  const feed=document.getElementById('feed');
- feed.innerHTML='';
- const posts=(data||[]).filter(p=>!(p.content||'').startsWith('[VIN_STORY] '));
+ if(!feed)return;
+ const {data:rawPosts,error}=await db.from('posts')
+  .select('id,user_id,content,media_url,media_type,created_at')
+  .order('created_at',{ascending:false});
+ if(error){feed.textContent=error.message;return;}
+ const posts=(rawPosts||[]).filter(p=>!(p.content||'').startsWith('[VIN_STORY] '));
  if(!posts.length){feed.textContent='No posts yet. Share the first update with your friends!';return;}
+ const postIds=posts.map(p=>p.id);
+ const authorIds=[...new Set(posts.map(p=>p.user_id).filter(Boolean))];
+ const [profileResult,likeResult,commentResult]=await Promise.all([
+  authorIds.length?db.from('profiles').select('id,username,full_name,avatar_url').in('id',authorIds):Promise.resolve({data:[],error:null}),
+  db.from('likes').select('id,user_id,post_id').in('post_id',postIds),
+  db.from('comments').select('id,post_id,user_id,content,created_at').in('post_id',postIds).order('created_at',{ascending:true})
+ ]);
+ const queryError=profileResult.error||likeResult.error||commentResult.error;
+ if(queryError){feed.textContent='Could not load the feed: '+queryError.message;return;}
+ const authorProfiles=new Map((profileResult.data||[]).map(p=>[p.id,p]));
+ const likesByPost=new Map();
+ for(const item of (likeResult.data||[])){if(!likesByPost.has(item.post_id))likesByPost.set(item.post_id,[]);likesByPost.get(item.post_id).push(item);}
+ const commentsByPost=new Map();
+ const commenterIds=new Set();
+ for(const item of (commentResult.data||[])){
+  if(!commentsByPost.has(item.post_id))commentsByPost.set(item.post_id,[]);
+  commentsByPost.get(item.post_id).push(item);
+  if(item.user_id&&!authorProfiles.has(item.user_id))commenterIds.add(item.user_id);
+ }
+ let commentProfiles=new Map();
+ if(commenterIds.size){
+  const {data:people,error:peopleError}=await db.from('profiles').select('id,username,full_name').in('id',[...commenterIds]);
+  if(peopleError){feed.textContent='Could not load comment profiles: '+peopleError.message;return;}
+  commentProfiles=new Map((people||[]).map(p=>[p.id,p]));
+ }
+ feed.innerHTML='';
  for(const post of posts){
-  const {data:profile}=await db.from('profiles').select('username,full_name,avatar_url').eq('id',post.user_id).maybeSingle();
-  const {data:likes}=await db.from('likes').select('id,user_id').eq('post_id',post.id);
-  const {data:comments}=await db.from('comments').select('*').eq('post_id',post.id).order('created_at',{ascending:true});
+  const profile=authorProfiles.get(post.user_id);
+  const likes=likesByPost.get(post.id)||[];
+  const comments=commentsByPost.get(post.id)||[];
   const div=document.createElement('article');
   div.className='post';
   div.dataset.postId=post.id;
@@ -1058,18 +1086,27 @@ async function loadPosts(){
   actions.className='post-actions';
   const likeButton=document.createElement('button');
   likeButton.type='button';
-  const likeCount=(likes||[]).length;
-  const userLiked=(likes||[]).some(item=>item.user_id===currentUser?.id);
+  const likeCount=likes.length;
+  const userLiked=likes.some(item=>item.user_id===currentUser?.id);
   likeButton.textContent=(userLiked?'👍 Liked · ':'👍 Like · ')+likeCount;
   likeButton.classList.toggle('is-liked',userLiked);
   likeButton.setAttribute('aria-pressed',String(userLiked));
   likeButton.onclick=()=>toggleLike(post.id);
   const commentLabel=document.createElement('button');
   commentLabel.type='button';
-  commentLabel.textContent='💬 Comments ('+(comments?.length||0)+')';
-  const saveButton=document.createElement('button');saveButton.type='button';saveButton.textContent=isPostSaved(post.id)?'🔖 Saved':'🔖 Save';saveButton.onclick=()=>toggleSavedPost(post.id,saveButton);
+  commentLabel.textContent='💬 Comments ('+comments.length+')';
+  const saveButton=document.createElement('button');
+  saveButton.type='button';
+  saveButton.textContent=isPostSaved(post.id)?'🔖 Saved':'🔖 Save';
+  saveButton.onclick=()=>toggleSavedPost(post.id,saveButton);
   actions.append(likeButton,commentLabel,saveButton);
-   if(currentUser&&post.user_id===currentUser.id){const deleteButton=document.createElement('button');deleteButton.type='button';deleteButton.textContent='🗑️ Delete';deleteButton.onclick=()=>deleteVinPost(post.id);actions.appendChild(deleteButton);}
+  if(currentUser&&post.user_id===currentUser.id){
+   const deleteButton=document.createElement('button');
+   deleteButton.type='button';
+   deleteButton.textContent='🗑️ Delete';
+   deleteButton.onclick=()=>deleteVinPost(post.id);
+   actions.appendChild(deleteButton);
+  }
   const commentOverlay=document.createElement('section');
   commentOverlay.className='comments-fullscreen';
   commentOverlay.style.display='none';
@@ -1084,13 +1121,13 @@ async function loadPosts(){
   commentHeader.append(commentTitle,closeComments);
   const commentList=document.createElement('div');
   commentList.className='comment-list comments-fullscreen-list';
-  if(!comments||!comments.length){
+  if(!comments.length){
    const empty=document.createElement('p');
    empty.textContent='No comments yet. Be the first to comment.';
    commentList.appendChild(empty);
   }
-  for(const comment of (comments||[])){
-   const {data:commentProfile}=await db.from('profiles').select('username,full_name').eq('id',comment.user_id).maybeSingle();
+  for(const comment of comments){
+   const commentProfile=authorProfiles.get(comment.user_id)||commentProfiles.get(comment.user_id);
    const row=document.createElement('div');
    row.style.cssText='display:flex;align-items:flex-start;gap:8px;margin:6px 0;';
    const p=document.createElement('p');
@@ -1099,7 +1136,8 @@ async function loadPosts(){
    row.appendChild(p);
    if(currentUser&&comment.user_id===currentUser.id){
     const remove=document.createElement('button');
-    remove.type='button';remove.textContent='🗑️ Delete';remove.style.cssText='flex:0 0 auto;min-height:38px;padding:9px 12px;font-size:13px;font-weight:700;background:#e4e6eb;color:#1c1e21;border:1px solid #ccd0d5;border-radius:9px;';
+    remove.type='button';remove.textContent='🗑️ Delete';
+    remove.style.cssText='flex:0 0 auto;min-height:38px;padding:9px 12px;font-size:13px;font-weight:700;background:#e4e6eb;color:#1c1e21;border:1px solid #ccd0d5;border-radius:9px;';
     remove.onclick=()=>deleteVinComment(comment.id,post.id);
     row.appendChild(remove);
    }
@@ -1136,7 +1174,6 @@ async function loadPosts(){
   feed.appendChild(div);
  }
 }
-
 async function toggleLike(postId){
  const {data}=await db.from('likes').select('id').eq('post_id',postId).eq('user_id',currentUser.id).maybeSingle();
 
