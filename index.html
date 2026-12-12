@@ -481,6 +481,7 @@ const SUPABASE_KEY = "sb_publishable_Ftk2HJc55yRtsGRSQkGA5A_A2JQeHnb";
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let currentUser = null;
 let activeConversationUser = null;
+let postPublishing=false, storyPublishing=false, reelPublishing=false, privateMessageSending=false;
 async function signup(){
  const email=document.getElementById('email').value.trim();
  const password=document.getElementById('password').value;
@@ -707,46 +708,57 @@ function vinAppendMusicPlayer(parent,track){
 }
 
 async function createPost(){
+ if(postPublishing)return;
  const content=document.getElementById('postContent').value.trim();
  const file=document.getElementById('postMedia').files[0];
  if(!content&&!file&&!vinSelectedPostMusic)return alert("Write something, choose a photo/video, or add music first!");
- let mediaUrl=null,mediaType=null;
  if(file){
   if(file.size>50*1024*1024)return alert("Please choose a file smaller than 50 MB.");
   const allowed=file.type.startsWith('image/')||['video/mp4','video/webm','video/quicktime'].includes(file.type);
   if(!allowed)return alert("Please choose an image or MP4, WebM, or MOV video.");
-  const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-  const path=currentUser.id+'/posts/'+Date.now()+'_'+safeName;
-  const {error:uploadError}=await db.storage.from('posts-media').upload(path,file,{contentType:file.type,upsert:false});
-  if(uploadError){alert('Media upload failed: '+uploadError.message);return;}
-  const {data}=db.storage.from('posts-media').getPublicUrl(path);
-  mediaUrl=data.publicUrl;
-  mediaType=file.type.startsWith('video/')?'video':'image';
  }
- const postContent=content+(vinMusicMarker(vinSelectedPostMusic)?'\n'+vinMusicMarker(vinSelectedPostMusic):'');
- const {error}=await db.from('posts').insert({user_id:currentUser.id,content:postContent,media_url:mediaUrl,media_type:mediaType});
- if(error){alert(error.message);return;}
- document.getElementById('postContent').value='';
- document.getElementById('postMedia').value='';
- document.getElementById('postMediaHint').textContent='Photos and videos up to 50 MB';
- vinSelectedPostMusic=null;document.getElementById('postMusicSelected').textContent='No music selected';
- await loadPosts();
+ postPublishing=true;
+ try{
+  let mediaUrl=null,mediaType=null;
+  if(file){
+   const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+   const path=currentUser.id+'/posts/'+Date.now()+'_'+safeName;
+   const {error:uploadError}=await db.storage.from('posts-media').upload(path,file,{contentType:file.type,upsert:false});
+   if(uploadError){alert('Media upload failed: '+uploadError.message);return;}
+   const {data}=db.storage.from('posts-media').getPublicUrl(path);
+   mediaUrl=data.publicUrl;
+   mediaType=file.type.startsWith('video/')?'video':'image';
+  }
+  const postContent=content+(vinMusicMarker(vinSelectedPostMusic)?'\n'+vinMusicMarker(vinSelectedPostMusic):'');
+  const {error}=await db.from('posts').insert({user_id:currentUser.id,content:postContent,media_url:mediaUrl,media_type:mediaType});
+  if(error){alert(error.message);return;}
+  document.getElementById('postContent').value='';
+  document.getElementById('postMedia').value='';
+  document.getElementById('postMediaHint').textContent='Photos and videos up to 50 MB';
+  vinSelectedPostMusic=null;document.getElementById('postMusicSelected').textContent='No music selected';
+  await loadPosts();
+ }catch(error){alert('Could not publish your post: '+(error?.message||'Please try again.'));}
+ finally{postPublishing=false;}
 }
 
-
 async function createStory(){
+ if(storyPublishing)return;
  if(!currentUser)return alert('Please log in first.');
  const file=document.getElementById('storyMedia')?.files?.[0],caption=document.getElementById('storyCaption')?.value.trim()||'';
  if(!file)return alert('Choose a photo or video first.');
  if(file.size>50*1024*1024)return alert('Please choose a file smaller than 50 MB.');
  if(!(file.type.startsWith('image/')||['video/mp4','video/webm','video/quicktime'].includes(file.type)))return alert('Choose an image or MP4, WebM, or MOV video.');
- const path=currentUser.id+'/stories/'+Date.now()+'_'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
- const {error:upErr}=await db.storage.from('posts-media').upload(path,file,{contentType:file.type,upsert:false});
- if(upErr)return alert('Story upload failed: '+upErr.message);
- const {data:pub}=db.storage.from('posts-media').getPublicUrl(path);
- const {error}=await db.from('posts').insert({user_id:currentUser.id,content:'[VIN_STORY] '+caption+(vinMusicMarker(vinSelectedStoryMusic)?'\n'+vinMusicMarker(vinSelectedStoryMusic):''),media_url:pub.publicUrl,media_type:file.type.startsWith('video/')?'video':'image'});
- if(error)return alert('Could not publish story: '+error.message);
- vinSelectedStoryMusic=null;alert('Your story has been shared.');await loadStoryViewer();await loadStories();
+ storyPublishing=true;
+ try{
+  const path=currentUser.id+'/stories/'+Date.now()+'_'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+  const {error:upErr}=await db.storage.from('posts-media').upload(path,file,{contentType:file.type,upsert:false});
+  if(upErr){alert('Story upload failed: '+upErr.message);return;}
+  const {data:pub}=db.storage.from('posts-media').getPublicUrl(path);
+  const {error}=await db.from('posts').insert({user_id:currentUser.id,content:'[VIN_STORY] '+caption+(vinMusicMarker(vinSelectedStoryMusic)?'\n'+vinMusicMarker(vinSelectedStoryMusic):''),media_url:pub.publicUrl,media_type:file.type.startsWith('video/')?'video':'image'});
+  if(error){alert('Could not publish story: '+error.message);return;}
+  vinSelectedStoryMusic=null;alert('Your story has been shared.');await loadStoryViewer();await loadStories();
+ }catch(error){alert('Could not publish your story: '+(error?.message||'Please try again.'));}
+ finally{storyPublishing=false;}
 }
 async function loadStories(){
  const strip=document.getElementById('storiesStrip');if(!strip||!currentUser)return;
@@ -1322,19 +1334,24 @@ function openFeaturePage(name,event){
 }
 
 async function createReel(){
+ if(reelPublishing)return;
  if(!currentUser)return alert('Please log in first.');
  const file=document.getElementById('reelMedia')?.files?.[0],caption=document.getElementById('reelCaption')?.value.trim()||'';
  if(!file)return alert('Choose a video for your Reel first.');
  if(file.size>50*1024*1024)return alert('Please choose a video smaller than 50 MB.');
  if(!['video/mp4','video/webm','video/quicktime'].includes(file.type))return alert('Choose an MP4, WebM or MOV video.');
- const path=currentUser.id+'/reels/'+Date.now()+'_'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
- const {error:uploadError}=await db.storage.from('posts-media').upload(path,file,{contentType:file.type,upsert:false});
- if(uploadError)return alert('Reel upload failed: '+uploadError.message);
- const {data:pub}=db.storage.from('posts-media').getPublicUrl(path);
- const content='[VIN_REEL] '+caption+(vinMusicMarker(vinSelectedReelMusic)?'\n'+vinMusicMarker(vinSelectedReelMusic):'');
- const {error}=await db.from('posts').insert({user_id:currentUser.id,content,media_url:pub.publicUrl,media_type:'video'});
- if(error)return alert('Could not publish Reel: '+error.message);
- vinSelectedReelMusic=null;alert('Your Reel has been shared!');openFeaturePage('Reels');
+ reelPublishing=true;
+ try{
+  const path=currentUser.id+'/reels/'+Date.now()+'_'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+  const {error:uploadError}=await db.storage.from('posts-media').upload(path,file,{contentType:file.type,upsert:false});
+  if(uploadError){alert('Reel upload failed: '+uploadError.message);return;}
+  const {data:pub}=db.storage.from('posts-media').getPublicUrl(path);
+  const content='[VIN_REEL] '+caption+(vinMusicMarker(vinSelectedReelMusic)?'\n'+vinMusicMarker(vinSelectedReelMusic):'');
+  const {error}=await db.from('posts').insert({user_id:currentUser.id,content,media_url:pub.publicUrl,media_type:'video'});
+  if(error){alert('Could not publish Reel: '+error.message);return;}
+  vinSelectedReelMusic=null;alert('Your Reel has been shared!');openFeaturePage('Reels');
+ }catch(error){alert('Could not publish your Reel: '+(error?.message||'Please try again.'));}
+ finally{reelPublishing=false;}
 }
 async function loadReels(){
  const area=document.getElementById('reelsFeed');if(!area||!currentUser)return;
@@ -1507,16 +1524,21 @@ function openConversation(userId,displayName){
  list.scrollTop=list.scrollHeight;
 }
  async function sendPrivateMessage(){
- const box=document.getElementById('privateMessageText');
- const content=box.value.trim();
- if(!currentUser||!activeConversationUser){alert('Open a conversation first.');return;}
- if(!content)return;
- const {error}=await db.from('messages').insert({sender_id:currentUser.id,receiver_id:activeConversationUser,content:content});
- if(error){alert('Message could not be sent: '+error.message);return;}
- box.value='';
- await loadPrivateMessages();
- box.focus();
-}
+  if(privateMessageSending)return;
+  const box=document.getElementById('privateMessageText');
+  const content=box.value.trim();
+  if(!currentUser||!activeConversationUser){alert('Open a conversation first.');return;}
+  if(!content)return;
+  privateMessageSending=true;
+  try{
+   const {error}=await db.from('messages').insert({sender_id:currentUser.id,receiver_id:activeConversationUser,content:content});
+   if(error){alert('Message could not be sent: '+error.message);return;}
+   box.value='';
+   await loadPrivateMessages();
+   box.focus();
+  }catch(error){alert('Message could not be sent: '+(error?.message||'Please try again.'));}
+  finally{privateMessageSending=false;}
+ }
  function closeConversation(){
  activeConversationUser=null;
  document.getElementById('messagesCard').style.display='none';
