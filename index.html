@@ -1080,7 +1080,7 @@ async function loadPosts(){
   const closeComments=document.createElement('button');
   closeComments.type='button';
   closeComments.textContent='✕ Close';
-  closeComments.onclick=()=>{commentOverlay.style.display='none';if(commentOverlay.parentElement===document.body)div.appendChild(commentOverlay);document.body.style.overflow='';};
+  closeComments.onclick=()=>{commentOverlay.style.setProperty('display','none','important');if(commentOverlay.parentElement===document.body)div.appendChild(commentOverlay);document.body.style.overflow='';};
   commentHeader.append(commentTitle,closeComments);
   const commentList=document.createElement('div');
   commentList.className='comment-list comments-fullscreen-list';
