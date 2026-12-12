@@ -896,7 +896,7 @@ async function loadPosts(){
    row.appendChild(p);
    if(currentUser&&comment.user_id===currentUser.id){
     const remove=document.createElement('button');
-    remove.type='button';remove.textContent='Delete';remove.style.cssText='flex:0 0 auto;padding:7px 9px;font-size:12px;';
+    remove.type='button';remove.textContent='🗑️ Delete';remove.style.cssText='flex:0 0 auto;min-height:38px;padding:9px 12px;font-size:13px;font-weight:700;background:#e4e6eb;color:#1c1e21;border:1px solid #ccd0d5;border-radius:9px;';
     remove.onclick=()=>deleteVinComment(comment.id,post.id);
     row.appendChild(remove);
    }
@@ -921,7 +921,6 @@ async function loadPosts(){
    if(!sent){commentSending=false;commentButton.disabled=false;commentButton.textContent='Send';}
   };
   commentButton.onclick=submitComment;
-  commentButton.ontouchend=(event)=>{event.preventDefault();submitComment();};
   commentComposer.append(commentBox,commentButton);
   commentOverlay.append(commentHeader,commentList,commentComposer);
   commentLabel.onclick=()=>{
