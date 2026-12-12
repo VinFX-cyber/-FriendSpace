@@ -1807,6 +1807,14 @@ db.auth.onAuthStateChange(async(event,session)=>{
     if(entries.length>30)entries.shift();
     render();
   }
+  document.addEventListener('click',function(e){
+    var path=e.composedPath?e.composedPath():[e.target];
+    var el=path.find(function(n){return n&&n.nodeType===1&&!['HTML','BODY'].includes(n.tagName)&&!String(n.id||'').startsWith('vinDiagnostic');});
+    if(!el)return;
+    var label=(el.innerText||el.getAttribute('aria-label')||el.title||el.tagName||'element').trim().replace(/\\s+/g,' ').slice(0,100);
+    var info='Tap received: '+el.tagName.toLowerCase()+(el.id?'#'+el.id:'')+(el.className&&typeof el.className==='string'?'.'+el.className.trim().replace(/\\s+/g,'.').slice(0,100):'')+' — '+label+'; onclick='+(typeof el.onclick==='function'?'yes':'no');
+    record('Tap diagnostic',info,location.pathname);
+  },true);
   window.addEventListener('error',function(e){
     record('JavaScript error',e.message||'Script error',e.filename,e.lineno,e.colno);
   });
