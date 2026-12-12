@@ -688,7 +688,7 @@ async function searchVinMusic(){
    const choose=document.createElement('button');choose.type='button';choose.className='music-use-button';choose.textContent='Use song';
    choose.onclick=()=>{
     const chosen={...chosenTrack};
-    if(vinMusicTarget==='story'){vinSelectedStoryMusic=chosen;const label=document.getElementById('storyMusicSelected');if(label){label.textContent='♫ '+chosen.title;label.style.display='block';}const v=document.querySelector('#vinEditorStage video');if(v){v.muted=true;vinStopEditorAudio();if(!v.paused)vinPlayEditorMusic(v);}}
+    if(vinMusicTarget==='story'){vinSelectedStoryMusic=chosen;const label=document.getElementById('storyMusicSelected');if(label){label.textContent='♫ '+chosen.title;label.style.display='block';}const v=document.querySelector('#vinEditorStage video');if(v){vinStopEditorAudio();vinAttachMusicToVideo(v,chosen);if(!v.paused)vinPlayEditorMusic(v);}}
     else if(vinMusicTarget==='reel'){vinSelectedReelMusic=chosen;const label=document.getElementById('reelMusicSelected');if(label){label.textContent='♫ '+chosen.title;label.style.display='block';}const v=document.querySelector('#vinEditorStage video');if(v){v.muted=true;vinStopEditorAudio();if(!v.paused)vinPlayEditorMusic(v);}}
     else{vinSelectedPostMusic=chosen;const label=document.getElementById('postMusicSelected');if(label)label.textContent='🎵 '+chosen.title;}
     closeMusicPicker();
@@ -808,18 +808,35 @@ function vinPreviewEditorMedia(input){
  stage.querySelectorAll('img,video').forEach(el=>el.remove());
  let media;
  if(file.type.startsWith('image/')){media=document.createElement('img');media.src=vinEditorObjectUrl;}
- else{media=document.createElement('video');media.src=vinEditorObjectUrl;media.controls=true;media.playsInline=true;media.muted=!!(vinEditorKind==='story'?vinSelectedStoryMusic:vinSelectedReelMusic);media.onplay=()=>vinPlayEditorMusic(media);media.onpause=()=>{if(vinEditorAudio)vinEditorAudio.pause();};media.onseeking=()=>{if(vinEditorAudio&&Number.isFinite(media.currentTime))vinEditorAudio.currentTime=media.currentTime;};}
+ else{media=document.createElement('video');media.src=vinEditorObjectUrl;media.controls=true;media.playsInline=true;media.muted=!!(vinEditorKind==='story'?vinSelectedStoryMusic:vinSelectedReelMusic);media.onplay=()=>vinPlayEditorMusic(media);media.onpause=()=>{if(media._vinMusicAudio)media._vinMusicAudio.pause();};media.onseeking=()=>{if(media._vinMusicAudio&&Number.isFinite(media.currentTime))media._vinMusicAudio.currentTime=media.currentTime;};}
  stage.insertBefore(media,stage.firstChild);
 }
 function vinPlayEditorMusic(video){
- // Keep the source video's own sound intact. A separate music stream is not
- // merged into the uploaded file, so do not layer an unsynchronised track.
- if(video)video.muted=false;
+ const track=vinEditorKind==='story'?vinSelectedStoryMusic:vinSelectedReelMusic;
+ vinAttachMusicToVideo(video,track);
 }
 function vinAttachMusicToVideo(video,track){
- // External tracks are not muxed into the uploaded video. Preserve its
- // original audio rather than playing a second, drifting audio stream.
- if(video)video.muted=false;
+ if(!video)return;
+ if(video._vinMusicHandlers){
+  video.removeEventListener('play',video._vinMusicHandlers.play);
+  video.removeEventListener('pause',video._vinMusicHandlers.pause);
+  video.removeEventListener('seeking',video._vinMusicHandlers.seeking);
+  video.removeEventListener('ended',video._vinMusicHandlers.pause);
+ }
+ const stop=()=>{if(video._vinMusicAudio){video._vinMusicAudio.pause();}};
+ if(!track||!track.streamUrl){
+  video.muted=false;video._vinMusicTrack=null;stop();return;
+ }
+ video.muted=true;
+ const audio=new Audio(track.streamUrl);audio.preload='none';audio.loop=false;
+ video._vinMusicAudio=audio;video._vinMusicTrack=track;
+ const sync=()=>{try{if(Number.isFinite(video.currentTime)&&Math.abs(audio.currentTime-video.currentTime)>0.45)audio.currentTime=video.currentTime;}catch(e){}};
+ const play=()=>{sync();audio.play().catch(()=>{});};
+ const pause=()=>audio.pause();
+ const seeking=()=>{sync();};
+ video._vinMusicHandlers={play,pause,seeking};
+ video.addEventListener('play',play);video.addEventListener('pause',pause);video.addEventListener('seeking',seeking);video.addEventListener('ended',pause);
+ if(!video.paused)play();
 }
 
 async function createStory(){
@@ -1449,7 +1466,7 @@ async function loadReels(){
   const card=document.createElement('article');card.className='post';
   const heading=document.createElement('strong');heading.textContent=profile?.full_name||profile?.username||'Vin App user';
   const caption=document.createElement('p');caption.textContent=vinVisibleText(post.content);
-  const video=document.createElement('video');video.className='post-media';video.src=post.media_url;video.controls=true;video.playsInline=true;video.preload='metadata';
+  const video=document.createElement('video');video.className='post-media';video.src=post.media_url;video.controls=true;video.playsInline=true;video.preload='metadata';vinAttachMusicToVideo(video,vinExtractMusic(post.content));
   card.append(heading,caption,video);if(currentUser&&post.user_id===currentUser.id){const del=document.createElement('button');del.type='button';del.textContent='🗑️ Delete Reel';del.onclick=()=>deleteVinPost(post.id);card.appendChild(del);}area.appendChild(card);
  }
 }
@@ -1466,7 +1483,7 @@ async function loadVideoFeed(){
   const title=document.createElement('strong');title.textContent=profile?.full_name||profile?.username||'Vin App user';
   const date=document.createElement('small');date.className='muted';date.textContent=' · '+new Date(post.created_at).toLocaleString();
   const content=document.createElement('p');content.textContent=post.content||'';
-  const video=document.createElement('video');video.className='post-media';video.src=post.media_url;video.controls=true;video.playsInline=true;video.preload=document.body.classList.contains('data-saver')?'none':'metadata';
+  const video=document.createElement('video');video.className='post-media';video.src=post.media_url;video.controls=true;video.playsInline=true;video.preload=document.body.classList.contains('data-saver')?'none':'metadata';vinAttachMusicToVideo(video,vinExtractMusic(post.content));
   card.append(title,date,content,video);area.appendChild(card);
  }
 }
