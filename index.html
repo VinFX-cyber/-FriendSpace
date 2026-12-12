@@ -416,6 +416,38 @@ input,textarea,select{border-color:#dce2ec;border-radius:11px}
  .story-tile{flex-basis:116px;min-width:116px;height:170px}
 }
 
+
+/* Home feed finishing touches: stories and post composer */
+.stories-strip{display:flex;gap:12px;align-items:stretch;padding:12px 2px 18px;margin:0 0 12px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+.story-tile{flex:0 0 118px;min-width:118px;height:166px;border:1px solid #e5eaf2;border-radius:16px;overflow:hidden;scroll-snap-align:start;box-shadow:0 3px 12px rgba(25,45,75,.09)}
+.story-tile.create-story{background:linear-gradient(155deg,#eaf2ff 0%,#fff 72%);color:#1c2c45;justify-content:flex-end;gap:9px}
+.story-tile.create-story .story-plus{top:18px;left:calc(50% - 20px);width:40px;height:40px;line-height:38px;border:3px solid #fff;box-shadow:0 2px 9px rgba(8,102,255,.25)}
+.story-tile.story-placeholder{background-position:center;background-size:cover;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.65)}
+.story-tile strong{font-size:13px;line-height:1.25;text-align:center;max-width:100%;overflow-wrap:anywhere}
+.create-post-card{padding:17px!important;margin:0 0 18px!important;border:1px solid #e5eaf2!important;border-radius:17px!important;background:#fff}
+.composer-top{align-items:flex-start;gap:12px}
+.composer-top .avatar{width:44px;height:44px;flex:0 0 44px;border:1px solid #e7ebf2}
+.composer-top textarea{min-height:54px!important;max-height:150px;background:#f3f5f9!important;border:1px solid transparent!important;border-radius:18px!important;padding:15px 16px!important;font-size:15px;line-height:1.45}
+.composer-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid #edf0f5}
+.create-post-card .composer-tools label{display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border-radius:11px;background:#f1f8f4;color:#16834a;font-size:14px}
+.create-post-card .composer-tools button{margin:0;padding:9px 12px;border-radius:11px;background:#eef4ff;color:#0866ff;box-shadow:none}
+.create-post-card #postMedia{display:block;width:100%;margin:12px 0 5px!important;padding:9px;background:#f7f8fa;border:1px dashed #cbd5e1;border-radius:11px;font-size:13px}
+.create-post-card #postMediaHint{display:block;margin:4px 0 10px}
+.create-post-card>button[onclick="createPost()"]{width:100%;min-height:44px;margin-top:8px;background:#0866ff;border-radius:12px;font-size:15px}
+.feed-heading{margin:20px 2px 12px;padding-bottom:10px;border-bottom:1px solid #e7ebf2;font-size:19px}
+@media(max-width:700px){
+ .stories-strip{gap:10px;padding:10px 1px 15px;margin-bottom:8px}
+ .story-tile{flex-basis:108px;min-width:108px;height:154px;border-radius:15px}
+ .create-post-card{padding:14px!important;margin-bottom:14px!important}
+ .composer-top{gap:9px}
+ .composer-top .avatar{width:40px;height:40px;flex-basis:40px}
+ .composer-top textarea{min-height:50px!important;padding:13px!important}
+ .create-post-card .composer-tools{gap:7px}
+ .create-post-card .composer-tools label,.create-post-card .composer-tools button{font-size:13px;padding:9px 10px}
+ .create-post-card #postMedia{font-size:12px}
+ .feed-heading{margin-top:16px;font-size:18px}
+}
+
 </style>
 </head>
 <body>
