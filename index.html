@@ -767,9 +767,37 @@ function renderVinCreatorEditor(kind){
  vinEditorKind=kind;
  const mount=document.getElementById('vinCreatorMount');if(!mount)return;
  const isStory=kind==='story',mediaId=isStory?'storyMedia':'reelMedia',captionId=isStory?'storyCaption':'reelCaption',labelId=isStory?'storyMusicSelected':'reelMusicSelected';
- mount.innerHTML='<section class="vin-editor" id="vinCreatorEditor"><div class="vin-editor-top"><button type="button" onclick="openHome()">✕</button><button type="button" class="vin-editor-sound" onclick="openMusicPicker(\''+kind+'\')">♫ Add a Sound</button><button type="button" onclick="vinToggleEditorCaption()">T</button></div><div class="vin-editor-stage" id="vinEditorStage"><div style="color:#aaa;text-align:center;padding:30px">Choose a photo or video to start creating</div><div class="vin-editor-tools"><button class="vin-editor-tool" type="button" onclick="vinToggleEditorCaption()" title="Add text">T</button><button class="vin-editor-tool" type="button" onclick="vinToggleEditorCaption()" title="Caption">✎</button></div><div id="vinEditorCaptionOverlay" class="vin-editor-caption"></div><div id="vinEditorCaptionBox" class="vin-editor-caption-input" style="display:none"><input id="'+captionId+'" type="text" placeholder="Write something..." oninput="vinUpdateEditorCaption()"></div><div id="'+labelId+'" class="vin-editor-track" style="display:none">No sound selected</div></div><div class="vin-editor-bottom"><label class="vin-editor-pick" for="'+mediaId+'">＋ Choose '+(isStory?'photo/video':'video')+'</label><input id="'+mediaId+'" type="file" accept="'+(isStory?'image/*,video/mp4,video/webm,video/quicktime':'video/mp4,video/webm,video/quicktime')+'" onchange="vinPreviewEditorMedia(this)"><button type="button" class="vin-editor-share" onclick="'+(isStory?'createStory()':'createReel()')+'" aria-label="Share">➤</button></div></section>';
- vinEditorCaptionVisible=false;
+ mount.innerHTML='<section class="vin-editor" id="vinCreatorEditor"><div class="vin-editor-top"><button type="button" onclick="openHome()">✕</button><button type="button" class="vin-editor-sound" onclick="openMusicPicker(\''+kind+'\')">♫ Add a Sound</button><button type="button" onclick="vinToggleEditorCaption()">T</button></div><div class="vin-editor-stage" id="vinEditorStage"><div style="color:#aaa;text-align:center;padding:30px">Choose a photo or video to start creating</div><div class="vin-editor-tools"><button class="vin-editor-tool" type="button" onclick="vinToggleEditorCaption()" title="Add text">T</button><button class="vin-editor-tool" type="button" onclick="vinAddEditorSticker()" title="Add sticker">😊</button><button class="vin-editor-tool" type="button" onclick="vinCycleEditorFilter()" title="Change visual effect">◐</button><button class="vin-editor-tool" type="button" onclick="vinRotateEditorMedia()" title="Rotate media">↻</button></div><div id="vinEditorStickerOverlay" style="position:absolute;left:50%;top:25%;transform:translate(-50%,-50%);font-size:56px;z-index:2;pointer-events:none"></div><div id="vinEditorCaptionOverlay" class="vin-editor-caption"></div><div id="vinEditorCaptionBox" class="vin-editor-caption-input" style="display:none"><input id="'+captionId+'" type="text" placeholder="Write something..." oninput="vinUpdateEditorCaption()"></div><div id="'+labelId+'" class="vin-editor-track" style="display:none">No sound selected</div></div><div class="vin-editor-bottom"><label class="vin-editor-pick" for="'+mediaId+'">＋ Choose '+(isStory?'photo/video':'video')+'</label><input id="'+mediaId+'" type="file" accept="'+(isStory?'image/*,video/mp4,video/webm,video/quicktime':'video/mp4,video/webm,video/quicktime')+'" onchange="vinPreviewEditorMedia(this)"><button type="button" class="vin-editor-share" onclick="'+(isStory?'createStory()':'createReel()')+'" aria-label="Share">➤</button></div></section>';
+ vinEditorCaptionVisible=false;vinEditorFilterIndex=0;vinEditorRotation=0;
 }
+
+let vinEditorFilterIndex=0,vinEditorRotation=0;
+const vinEditorFilters=['none','contrast(1.12) saturate(1.25)','sepia(.28) saturate(1.2)','grayscale(.75)','brightness(1.12) contrast(1.08)'];
+function vinAddEditorSticker(){
+ const sticker=prompt('Enter an emoji sticker to add (for example ❤️, 😂 or ⭐):');
+ if(!sticker)return;
+ const target=document.getElementById('vinEditorStickerOverlay');
+ if(target){target.textContent=sticker;target.style.display='block';}
+ const input=document.getElementById(vinEditorKind==='story'?'storyCaption':'reelCaption');
+ if(input){input.value=(input.value+' '+sticker).trim();vinUpdateEditorCaption();}
+}
+function vinCycleEditorFilter(){
+ vinEditorFilterIndex=(vinEditorFilterIndex+1)%vinEditorFilters.length;
+ const stage=document.getElementById('vinEditorStage');
+ const media=stage?.querySelector('img,video');
+ if(media)media.style.filter=vinEditorFilters[vinEditorFilterIndex];
+ const names=['Original','Vivid','Warm','Mono','Bright'];
+ const label=document.getElementById(vinEditorKind==='story'?'storyMusicSelected':'reelMusicSelected');
+ if(label){label.textContent='Effect: '+names[vinEditorFilterIndex];label.style.display='block';}
+}
+function vinRotateEditorMedia(){
+ const media=document.querySelector('#vinEditorStage img,#vinEditorStage video');
+ if(!media){alert('Choose a photo or video first.');return;}
+ vinEditorRotation=(vinEditorRotation+90)%360;
+ media.style.transform='rotate('+vinEditorRotation+'deg)';
+ media.style.maxWidth=vinEditorRotation%180?'72%':'100%';
+}
+
 function vinStopEditorAudio(){if(vinEditorAudio){vinEditorAudio.pause();vinEditorAudio.src='';vinEditorAudio=null;}}
 function vinUpdateEditorCaption(){const input=document.getElementById(vinEditorKind==='story'?'storyCaption':'reelCaption'),overlay=document.getElementById('vinEditorCaptionOverlay');if(overlay)overlay.textContent=input?.value||'';}
 function vinToggleEditorCaption(){vinEditorCaptionVisible=!vinEditorCaptionVisible;const box=document.getElementById('vinEditorCaptionBox');if(box)box.style.display=vinEditorCaptionVisible?'block':'none';}
