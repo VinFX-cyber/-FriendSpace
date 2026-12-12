@@ -1809,23 +1809,18 @@ db.auth.onAuthStateChange(async(event,session)=>{
   }
   document.addEventListener('click',function(e){
     var path=e.composedPath?e.composedPath():[e.target];
-    var el=path.find(function(n){return n&&n.nodeType===1&&!['HTML','BODY'].includes(n.tagName)&&!String(n.id||'').startsWith('vinDiagnostic');});
-    if(!el)return;
-    var label=(el.innerText||el.getAttribute('aria-label')||el.title||el.tagName||'element').trim().replace(/\\s+/g,' ').slice(0,100);
-    var info='Tap received: '+el.tagName.toLowerCase()+(el.id?'#'+el.id:'')+(el.className&&typeof el.className==='string'?'.'+el.className.trim().replace(/\\s+/g,'.').slice(0,100):'')+' — '+label+'; onclick='+(typeof el.onclick==='function'?'yes':'no');
-    record('Tap diagnostic',info,location.pathname);
-  },true);
-  document.addEventListener('click',function(e){
-    var path=e.composedPath?e.composedPath():[e.target];
     var el=path.find(function(n){return n&&n.nodeType===1&&n.tagName==='A'&&!String(n.id||'').startsWith('vinDiagnostic');});
     if(!el)return;
+    var label=(el.title||el.textContent||'link').trim().replace(/\\s+/g,' ').slice(0,60);
     var handler=el.getAttribute('onclick')||'(no inline handler)';
-    var layout=document.querySelector('.fb-layout');
-    var pages=['friendsPage','messagesPage','notificationsPage','profilePage','menuPage','settingsPage','featurePage'];
-    var state=pages.map(function(id){var p=document.getElementById(id);return id+'='+(p?p.style.display+'/'+getComputedStyle(p).display:'missing');}).join('; ');
-    var report='Navigation after tap: '+(el.title||el.textContent.trim().replace(/\\s+/g,' ').slice(0,50))+'; defaultPrevented='+e.defaultPrevented+'; handler='+handler+'; fb-layout='+(layout?layout.style.display+'/'+getComputedStyle(layout).display:'missing')+'; '+state;
-    record('Navigation result',report,location.pathname);
-  },false);
+    setTimeout(function(){
+      var layout=document.querySelector('.fb-layout');
+      var pages=['friendsPage','messagesPage','notificationsPage','profilePage','menuPage','settingsPage','featurePage'];
+      var state=pages.map(function(id){var p=document.getElementById(id);return id+'='+(p?p.style.display+'/'+getComputedStyle(p).display:'missing');}).join('; ');
+      var report='After tap: '+label+'; handler='+handler+'; fb-layout='+(layout?layout.style.display+'/'+getComputedStyle(layout).display:'missing')+'; '+state;
+      record('Navigation result',report,location.pathname);
+    },150);
+  },true);
   window.addEventListener('error',function(e){
     record('JavaScript error',e.message||'Script error',e.filename,e.lineno,e.colno);
   });
