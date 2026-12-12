@@ -830,6 +830,7 @@ async function createStory(){
  if(file.size>50*1024*1024)return alert('Please choose a file smaller than 50 MB.');
  if(!(file.type.startsWith('image/')||['video/mp4','video/webm','video/quicktime'].includes(file.type)))return alert('Choose an image or MP4, WebM, or MOV video.');
  storyPublishing=true;
+ const shareButton=document.querySelector('#vinCreatorEditor .vin-editor-share');if(shareButton){shareButton.disabled=true;shareButton.textContent='Sharing…';}
  try{
   const path=currentUser.id+'/stories/'+Date.now()+'_'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
   const {error:upErr}=await db.storage.from('posts-media').upload(path,file,{contentType:file.type,upsert:false});
@@ -839,7 +840,7 @@ async function createStory(){
   if(error){alert('Could not publish story: '+error.message);return;}
   vinSelectedStoryMusic=null;openFeaturePage('Stories');await loadStoryViewer();await loadStories();
  }catch(error){alert('Could not publish your story: '+(error?.message||'Please try again.'));}
- finally{storyPublishing=false;}
+ finally{storyPublishing=false;const button=document.querySelector('#vinCreatorEditor .vin-editor-share');if(button){button.disabled=false;button.textContent='➤';}}
 }
 async function loadStories(){
  const strip=document.getElementById('storiesStrip');if(!strip||!currentUser)return;
@@ -1425,6 +1426,7 @@ async function createReel(){
  if(file.size>50*1024*1024)return alert('Please choose a video smaller than 50 MB.');
  if(!['video/mp4','video/webm','video/quicktime'].includes(file.type))return alert('Choose an MP4, WebM or MOV video.');
  reelPublishing=true;
+ const shareButton=document.querySelector('#vinCreatorEditor .vin-editor-share');if(shareButton){shareButton.disabled=true;shareButton.textContent='Sharing…';}
  try{
   const path=currentUser.id+'/reels/'+Date.now()+'_'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
   const {error:uploadError}=await db.storage.from('posts-media').upload(path,file,{contentType:file.type,upsert:false});
@@ -1435,7 +1437,7 @@ async function createReel(){
   if(error){alert('Could not publish Reel: '+error.message);return;}
   vinSelectedReelMusic=null;openFeaturePage('Reels');
  }catch(error){alert('Could not publish your Reel: '+(error?.message||'Please try again.'));}
- finally{reelPublishing=false;}
+ finally{reelPublishing=false;const button=document.querySelector('#vinCreatorEditor .vin-editor-share');if(button){button.disabled=false;button.textContent='➤';}}
 }
 async function loadReels(){
  const area=document.getElementById('reelsFeed');if(!area||!currentUser)return;
