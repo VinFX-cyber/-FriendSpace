@@ -358,6 +358,16 @@ body.vin-dark .composer-top textarea{background:#3a3b3c;color:#e4e6eb}
 @media(min-width:700px){.vin-editor{left:50%;width:min(100%,600px);transform:translateX(-50%);box-shadow:0 0 0 100vmax #000b}}
 
 
+/* Mobile navigation width correction */
+@media(max-width:700px){
+  html,body{width:100%;min-width:0;overflow-x:hidden}
+  #app{display:block;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+  .fb-layout{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0!important;gap:12px!important}
+  .fb-center{display:block!important;flex:1 1 100%!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important}
+  .fb-center>.welcome-row,.fb-center>.stories-strip,.fb-center>.create-post-card,.fb-center>.feed-heading,.fb-center>#feed{width:100%!important;max-width:none!important}
+  .create-post-card{box-sizing:border-box!important}
+}
+
 /* Vin App visual refresh — presentation only; preserves existing controls and data logic */
 :root{--fs-blue:#0866ff;--fs-blue-dark:#0757d8;--fs-bg:#f5f7fb;--fs-card:#fff;--fs-text:#172033;--fs-muted:#687386;--fs-border:#e7ebf2;--fs-shadow:0 2px 12px rgba(20,35,60,.07)}
 body{background:var(--fs-bg);color:var(--fs-text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
