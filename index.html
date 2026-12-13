@@ -1519,12 +1519,84 @@ function openStoryCreator(){openFeaturePage('Stories');const area=document.getEl
 function openReelCreator(){openFeaturePage('Reels');const area=document.getElementById('featureContent');const mount=document.createElement('div');mount.id='vinCreatorMount';area.prepend(mount);renderVinCreatorEditor('reel');}
 function openFeaturePage(name,event){
  if(event)event.preventDefault();document.querySelector('.fb-layout').style.display='none';hideAppPages();const page=document.getElementById('featurePage');page.style.display='block';document.getElementById('featureTitle').textContent=name;const area=document.getElementById('featureContent');
+ if(name==='Marketplace'){area.innerHTML='<div class="card" style="padding:16px;margin-bottom:16px"><h3>Sell an item</h3><form id="vinMarketplaceForm"><label for="vinMarketTitle">Item name</label><input id="vinMarketTitle" maxlength="100" required minlength="2" placeholder="What are you selling?"><label for="vinMarketDescription">Description</label><textarea id="vinMarketDescription" rows="3" placeholder="Describe the item, condition and details"></textarea><label for="vinMarketPrice">Price (₦ NGN)</label><input id="vinMarketPrice" type="number" min="0" step="0.01" required placeholder="e.g. 25000"><label for="vinMarketCategory">Category</label><select id="vinMarketCategory"><option>Other</option><option>Phones &amp; Electronics</option><option>Fashion</option><option>Home &amp; Living</option><option>Beauty &amp; Personal Care</option><option>Sports &amp; Fitness</option><option>Vehicles</option><option>Property</option><option>Services</option></select><label for="vinMarketImage">Item photo (optional)</label><input id="vinMarketImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><small class="muted">Use a clear photo of the item. Maximum 50 MB.</small><button type="submit" style="margin-top:12px">＋ Post listing</button><p id="vinMarketStatus" class="muted" aria-live="polite"></p></form></div><div class="card" style="padding:14px;margin-bottom:14px"><h3>Find items</h3><input id="vinMarketSearch" type="search" placeholder="Search Marketplace"><select id="vinMarketFilter" style="margin-top:9px"><option value="">All categories</option><option>Phones &amp; Electronics</option><option>Fashion</option><option>Home &amp; Living</option><option>Beauty &amp; Personal Care</option><option>Sports &amp; Fitness</option><option>Vehicles</option><option>Property</option><option>Services</option><option>Other</option></select><button type="button" class="secondary" style="margin-top:9px" onclick="loadVinMarketplace()">Search</button></div><h3>Items for sale</h3><div id="vinMarketplaceList">Loading listings...</div>';document.getElementById('vinMarketplaceForm').addEventListener('submit',createVinMarketplaceListing);loadVinMarketplace();window.scrollTo({top:0,behavior:'smooth'});return;}
  if(name==='Saved'){area.innerHTML='<p class="muted">Posts you save are kept in your browser on this device.</p><div id="savedPostsList">Loading saved posts...</div>';loadSavedPosts();window.scrollTo({top:0,behavior:'smooth'});return;}
  if(name==='Groups'){area.innerHTML='<div class="card" style="padding:16px;margin-bottom:16px"><h3>Create a group</h3><form id="vinGroupForm"><label for="vinGroupName">Group name</label><input id="vinGroupName" maxlength="80" required placeholder="e.g. Football Fans"><label for="vinGroupDescription">Description</label><textarea id="vinGroupDescription" maxlength="1000" rows="3" placeholder="What is this group about?"></textarea><label for="vinGroupPrivacy">Privacy</label><select id="vinGroupPrivacy"><option value="public">Public — anyone can join</option><option value="private">Private — only you can see it for now</option></select><button type="submit">Create group</button><p id="vinGroupStatus" class="muted" aria-live="polite"></p></form></div><h3>Discover groups</h3><div id="vinGroupsList">Loading groups...</div>';document.getElementById('vinGroupForm').addEventListener('submit',createVinGroup);loadVinGroups();window.scrollTo({top:0,behavior:'smooth'});return;}
  if(name==='Reels'){area.innerHTML='<div class="page-title-row"><button type="button" onclick="openReelCreator()">＋ Create a Reel</button></div><h3>Reels</h3><div id="reelsFeed">Loading Reels...</div>';loadReels();window.scrollTo({top:0,behavior:'smooth'});return;}if(name==='Videos'){area.innerHTML='<p class="muted">Videos shared on Vin App</p><div id="videoFeed">Loading videos...</div>';loadVideoFeed();window.scrollTo({top:0,behavior:'smooth'});return;}
  if(name==='Stories'){area.innerHTML='<div class="page-title-row"><button type="button" onclick="openStoryCreator()">＋ Create a Story</button></div><p class="muted">Stories remain visible for 24 hours.</p><div id="storyViewerList">Loading stories...</div>';loadStoryViewer();window.scrollTo({top:0,behavior:'smooth'});return;}
  const descriptions={Stories:'Share photos and videos that stay visible for 24 hours. Add a caption and optional SoundFreely music.',Groups:'Create public or private groups, discover public communities, and join or leave groups.',Reels:'Create and watch short videos. Choose a video, add optional SoundFreely music, and share it with the Vin App community.',Videos:'Browse video posts shared by people on Vin App. Use the video controls to play each post.',Marketplace:'Marketplace is a planned space to discover items people share for sale.',Saved:'Your saved posts are stored on this device and can be opened from this section.',Memories:'Look back on moments and posts from your time on Vin App. A dedicated memories archive is not available yet.',Birthdays:'Birthday reminders will appear here when birthday details are added to profiles.',Events:'Discover and organize events with your friends. Event creation is not available yet.', 'Invite friends':'Search for people using the search bar at the top of Vin App, then send them a friend request.', 'Help & support':'Use your profile, friends, messages and notifications sections for the features currently available.', 'Password and security':'Your account password is managed securely by Supabase authentication. Use password reset on the sign-in screen if needed.',Privacy:'Review what you share and avoid posting private information. Detailed audience controls are not available yet.', 'Profile and tagging':'Advanced profile and tagging controls are not available yet.',Blocking:'Account blocking controls are not available yet.', 'Active status':'Online status controls are not available yet.', 'Activity log':'A dedicated account activity history is not available yet.', 'Terms of Service':'Vin App terms of service will be published here.', 'Privacy Policy':'Vin App privacy policy will be published here.'};
  area.textContent=descriptions[name]||'This section is ready for its feature setup.';window.scrollTo({top:0,behavior:'smooth'});
+}
+
+
+let vinMarketplacePublishing=false;
+async function createVinMarketplaceListing(event){
+ event.preventDefault();
+ if(!currentUser){alert('Please log in first.');return;}
+ if(vinMarketplacePublishing)return;
+ const form=document.getElementById('vinMarketplaceForm'),status=document.getElementById('vinMarketStatus'),button=form.querySelector('button[type="submit"]');
+ const title=document.getElementById('vinMarketTitle').value.trim(),description=document.getElementById('vinMarketDescription').value.trim(),price=Number(document.getElementById('vinMarketPrice').value),category=document.getElementById('vinMarketCategory').value,file=document.getElementById('vinMarketImage').files[0];
+ if(title.length<2||title.length>100){status.textContent='Item name must be between 2 and 100 characters.';return;}
+ if(!Number.isFinite(price)||price<0){status.textContent='Enter a valid price.';return;}
+ if(file&&file.size>50*1024*1024){status.textContent='Please choose an image smaller than 50 MB.';return;}
+ if(file&&!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)){status.textContent='Choose a JPG, PNG, WebP or GIF image.';return;}
+ vinMarketplacePublishing=true;button.disabled=true;button.textContent='Posting...';status.textContent='';
+ try{
+  let image_url=null;
+  if(file){
+   const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+   const path=currentUser.id+'/marketplace/'+Date.now()+'_'+safeName;
+   const {error:uploadError}=await db.storage.from('posts-media').upload(path,file,{contentType:file.type,upsert:false});
+   if(uploadError)throw new Error('Photo upload failed: '+uploadError.message);
+   const {data:publicData}=db.storage.from('posts-media').getPublicUrl(path);
+   image_url=publicData?.publicUrl||null;
+  }
+  const {error}=await db.from('marketplace_listings').insert({seller_id:currentUser.id,title,description,price,currency:'NGN',category,image_url,status:'active'});
+  if(error)throw new Error('Could not post listing: '+error.message);
+  form.reset();status.textContent='Your item is now listed on Marketplace.';await loadVinMarketplace();
+ }catch(error){status.textContent=error.message||'Something went wrong while posting your item.';}
+ finally{vinMarketplacePublishing=false;button.disabled=false;button.textContent='＋ Post listing';}
+}
+async function loadVinMarketplace(){
+ const list=document.getElementById('vinMarketplaceList');if(!list)return;
+ list.textContent='Loading listings...';
+ const {data:listings,error}=await db.from('marketplace_listings').select('*').order('created_at',{ascending:false});
+ if(error){list.textContent='Could not load Marketplace: '+error.message;return;}
+ const search=(document.getElementById('vinMarketSearch')?.value||'').trim().toLowerCase();
+ const category=document.getElementById('vinMarketFilter')?.value||'';
+ const filtered=(listings||[]).filter(item=>(!category||item.category===category)&&(!search||[item.title,item.description,item.category].join(' ').toLowerCase().includes(search)));
+ list.innerHTML='';
+ if(!filtered.length){list.textContent=search||category?'No matching items found. Try another search.':'No items listed yet. Be the first to sell something!';return;}
+ for(const item of filtered){
+  const card=document.createElement('article');card.className='card';card.style.cssText='padding:14px;margin:12px 0';
+  if(item.image_url){const image=document.createElement('img');image.src=item.image_url;image.alt=item.title;image.loading='lazy';image.style.cssText='width:100%;max-height:300px;object-fit:cover;border-radius:10px';card.appendChild(image);}
+  const heading=document.createElement('h3');heading.textContent=item.title;
+  const price=document.createElement('strong');price.textContent=new Intl.NumberFormat('en-NG',{style:'currency',currency:item.currency||'NGN',maximumFractionDigits:2}).format(Number(item.price)||0);price.style.cssText='display:block;color:#1877f2;font-size:19px;margin:6px 0';
+  const meta=document.createElement('small');meta.className='muted';meta.textContent=(item.category||'Other')+' · '+new Date(item.created_at).toLocaleDateString();
+  const description=document.createElement('p');description.textContent=item.description||'No description provided.';
+  const sellerLine=document.createElement('p');sellerLine.className='muted';sellerLine.textContent=item.seller_id===currentUser?.id?'Listed by you':'Vin App seller';
+  card.append(heading,price,meta,description,sellerLine);
+  if(item.status!=='active'){const state=document.createElement('p');state.textContent=item.status==='sold'?'Sold':'Hidden by seller';state.className='muted';card.appendChild(state);}
+  if(item.seller_id===currentUser?.id){
+   const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
+   if(item.status==='active'){const sold=document.createElement('button');sold.type='button';sold.textContent='Mark as sold';sold.addEventListener('click',()=>updateVinMarketplaceStatus(item.id,'sold'));actions.appendChild(sold);const hide=document.createElement('button');hide.type='button';hide.className='secondary';hide.textContent='Hide listing';hide.addEventListener('click',()=>updateVinMarketplaceStatus(item.id,'hidden'));actions.appendChild(hide);}
+   else{const restore=document.createElement('button');restore.type='button';restore.textContent='Relist item';restore.addEventListener('click',()=>updateVinMarketplaceStatus(item.id,'active'));actions.appendChild(restore);}
+   const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Delete';remove.addEventListener('click',()=>deleteVinMarketplaceListing(item.id));actions.appendChild(remove);card.appendChild(actions);
+  }
+  list.appendChild(card);
+ }
+}
+async function updateVinMarketplaceStatus(id,status){
+ if(!currentUser)return;
+ const {error}=await db.from('marketplace_listings').update({status}).eq('id',id).eq('seller_id',currentUser.id);
+ if(error){alert('Could not update listing: '+error.message);return;}
+ await loadVinMarketplace();
+}
+async function deleteVinMarketplaceListing(id){
+ if(!currentUser||!confirm('Delete this Marketplace listing?'))return;
+ const {error}=await db.from('marketplace_listings').delete().eq('id',id).eq('seller_id',currentUser.id);
+ if(error){alert('Could not delete listing: '+error.message);return;}
+ await loadVinMarketplace();
 }
 
 async function loadVinGroups(){
