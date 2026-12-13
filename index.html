@@ -1590,14 +1590,16 @@ async function loadVinMarketplace(){
    const sellerDetails=document.createElement('p');sellerDetails.className='muted';sellerDetails.textContent='Listed by '+(item.seller_id===currentUser?.id?'you':sellerName);
    const listedDate=document.createElement('small');listedDate.className='muted';listedDate.textContent='Listed on '+new Date(item.created_at).toLocaleString();
    details.append(fullDescription,sellerDetails,listedDate);
-   if(item.seller_id!==currentUser?.id&&item.status==='active'){
-    const contact=document.createElement('button');contact.type='button';contact.textContent='Message seller';contact.style.cssText='display:block;margin-top:12px;width:100%';
-    contact.addEventListener('click',()=>{if(!currentUser){alert('Please log in to contact the seller.');return;}openConversation(item.seller_id,sellerName);});
-    details.appendChild(contact);
-   }
-   const detailButton=document.createElement('button');detailButton.type='button';detailButton.className='secondary';detailButton.textContent='View details';detailButton.style.cssText='margin-top:10px;width:100%';
+   const listingButtons=document.createElement('div');listingButtons.style.cssText='display:flex;gap:8px;margin-top:10px';
+   const detailButton=document.createElement('button');detailButton.type='button';detailButton.className='secondary';detailButton.textContent='View details';detailButton.style.cssText='flex:1;min-width:0';
    detailButton.addEventListener('click',()=>{const isOpen=details.style.display!=='none';details.style.display=isOpen?'none':'block';detailButton.textContent=isOpen?'View details':'Hide details';});
-   card.appendChild(detailButton);
+   listingButtons.appendChild(detailButton);
+   if(item.seller_id!==currentUser?.id&&item.status==='active'){
+    const contact=document.createElement('button');contact.type='button';contact.textContent='Message seller';contact.style.cssText='flex:1;min-width:0';
+    contact.addEventListener('click',()=>{if(!currentUser){alert('Please log in to contact the seller.');return;}openConversation(item.seller_id,sellerName);});
+    listingButtons.appendChild(contact);
+   }
+   card.appendChild(listingButtons);
    card.appendChild(details);
    if(item.seller_id===currentUser?.id){
     const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
