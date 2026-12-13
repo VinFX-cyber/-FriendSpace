@@ -1560,33 +1560,51 @@ async function createVinMarketplaceListing(event){
  finally{vinMarketplacePublishing=false;button.disabled=false;button.textContent='＋ Post listing';}
 }
 async function loadVinMarketplace(){
- const list=document.getElementById('vinMarketplaceList');if(!list)return;
- list.textContent='Loading listings...';
- const {data:listings,error}=await db.from('marketplace_listings').select('*').order('created_at',{ascending:false});
- if(error){list.textContent='Could not load Marketplace: '+error.message;return;}
- const search=(document.getElementById('vinMarketSearch')?.value||'').trim().toLowerCase();
- const category=document.getElementById('vinMarketFilter')?.value||'';
- const filtered=(listings||[]).filter(item=>(!category||item.category===category)&&(!search||[item.title,item.description,item.category].join(' ').toLowerCase().includes(search)));
- list.innerHTML='';
- if(!filtered.length){list.textContent=search||category?'No matching items found. Try another search.':'No items listed yet. Be the first to sell something!';return;}
- for(const item of filtered){
-  const card=document.createElement('article');card.className='card';card.style.cssText='padding:14px;margin:12px 0';
-  if(item.image_url){const image=document.createElement('img');image.src=item.image_url;image.alt=item.title;image.loading='lazy';image.style.cssText='width:100%;max-height:300px;object-fit:cover;border-radius:10px';card.appendChild(image);}
-  const heading=document.createElement('h3');heading.textContent=item.title;
-  const price=document.createElement('strong');price.textContent=new Intl.NumberFormat('en-NG',{style:'currency',currency:item.currency||'NGN',maximumFractionDigits:2}).format(Number(item.price)||0);price.style.cssText='display:block;color:#1877f2;font-size:19px;margin:6px 0';
-  const meta=document.createElement('small');meta.className='muted';meta.textContent=(item.category||'Other')+' · '+new Date(item.created_at).toLocaleDateString();
-  const description=document.createElement('p');description.textContent=item.description||'No description provided.';
-  const sellerLine=document.createElement('p');sellerLine.className='muted';sellerLine.textContent=item.seller_id===currentUser?.id?'Listed by you':'Vin App seller';
-  card.append(heading,price,meta,description,sellerLine);
-  if(item.status!=='active'){const state=document.createElement('p');state.textContent=item.status==='sold'?'Sold':'Hidden by seller';state.className='muted';card.appendChild(state);}
-  if(item.seller_id===currentUser?.id){
-   const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
-   if(item.status==='active'){const sold=document.createElement('button');sold.type='button';sold.textContent='Mark as sold';sold.addEventListener('click',()=>updateVinMarketplaceStatus(item.id,'sold'));actions.appendChild(sold);const hide=document.createElement('button');hide.type='button';hide.className='secondary';hide.textContent='Hide listing';hide.addEventListener('click',()=>updateVinMarketplaceStatus(item.id,'hidden'));actions.appendChild(hide);}
-   else{const restore=document.createElement('button');restore.type='button';restore.textContent='Relist item';restore.addEventListener('click',()=>updateVinMarketplaceStatus(item.id,'active'));actions.appendChild(restore);}
-   const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Delete';remove.addEventListener('click',()=>deleteVinMarketplaceListing(item.id));actions.appendChild(remove);card.appendChild(actions);
+  const list=document.getElementById('vinMarketplaceList');if(!list)return;
+  list.textContent='Loading listings...';
+  const {data:listings,error}=await db.from('marketplace_listings').select('*').order('created_at',{ascending:false});
+  if(error){list.textContent='Could not load Marketplace: '+error.message;return;}
+  const search=(document.getElementById('vinMarketSearch')?.value||'').trim().toLowerCase();
+  const category=document.getElementById('vinMarketFilter')?.value||'';
+  const filtered=(listings||[]).filter(item=>(!category||item.category===category)&&(!search||[item.title,item.description,item.category].join(' ').toLowerCase().includes(search)));
+  list.innerHTML='';
+  if(!filtered.length){list.textContent=search||category?'No matching items found. Try another search.':'No items listed yet. Be the first to sell something!';return;}
+  const sellerIds=[...new Set(filtered.map(item=>item.seller_id).filter(Boolean))];
+  const {data:sellers}=await db.from('profiles').select('id,username,full_name,avatar_url').in('id',sellerIds);
+  const sellerMap=new Map((sellers||[]).map(person=>[person.id,person]));
+  for(const item of filtered){
+   const seller=sellerMap.get(item.seller_id);
+   const sellerName=seller?.full_name||seller?.username||'Vin App seller';
+   const card=document.createElement('article');card.className='card';card.style.cssText='padding:14px;margin:12px 0';
+   if(item.image_url){const image=document.createElement('img');image.src=item.image_url;image.alt=item.title;image.loading='lazy';image.style.cssText='width:100%;max-height:300px;object-fit:cover;border-radius:10px';card.appendChild(image);}
+   const heading=document.createElement('h3');heading.textContent=item.title;
+   const price=document.createElement('strong');price.textContent=new Intl.NumberFormat('en-NG',{style:'currency',currency:item.currency||'NGN',maximumFractionDigits:2}).format(Number(item.price)||0);price.style.cssText='display:block;color:#1877f2;font-size:19px;margin:6px 0';
+   const meta=document.createElement('small');meta.className='muted';meta.textContent=(item.category||'Other')+' · '+new Date(item.created_at).toLocaleDateString();
+   const sellerLine=document.createElement('p');sellerLine.className='muted';sellerLine.textContent='Seller: '+(item.seller_id===currentUser?.id?'You':sellerName);
+   card.append(heading,price,meta,sellerLine);
+   if(item.status!=='active'){const state=document.createElement('p');state.textContent=item.status==='sold'?'Sold':'Hidden by seller';state.className='muted';card.appendChild(state);}
+   const details=document.createElement('div');details.style.cssText='display:none;border-top:1px solid #e4e6eb;margin-top:12px;padding-top:12px';
+   const fullDescription=document.createElement('p');fullDescription.textContent=item.description||'No description provided.';
+   const sellerDetails=document.createElement('p');sellerDetails.className='muted';sellerDetails.textContent='Listed by '+(item.seller_id===currentUser?.id?'you':sellerName);
+   const listedDate=document.createElement('small');listedDate.className='muted';listedDate.textContent='Listed on '+new Date(item.created_at).toLocaleString();
+   details.append(fullDescription,sellerDetails,listedDate);
+   if(item.seller_id!==currentUser?.id&&item.status==='active'){
+    const contact=document.createElement('button');contact.type='button';contact.textContent='Message seller';contact.style.cssText='display:block;margin-top:12px;width:100%';
+    contact.addEventListener('click',()=>{if(!currentUser){alert('Please log in to contact the seller.');return;}openConversation(item.seller_id,sellerName);});
+    details.appendChild(contact);
+   }
+   const detailButton=document.createElement('button');detailButton.type='button';detailButton.className='secondary';detailButton.textContent='View details';detailButton.style.cssText='margin-top:10px;width:100%';
+   detailButton.addEventListener('click',()=>{const isOpen=details.style.display!=='none';details.style.display=isOpen?'none':'block';detailButton.textContent=isOpen?'View details':'Hide details';});
+   card.appendChild(detailButton);
+   card.appendChild(details);
+   if(item.seller_id===currentUser?.id){
+    const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
+    if(item.status==='active'){const sold=document.createElement('button');sold.type='button';sold.textContent='Mark as sold';sold.addEventListener('click',()=>updateVinMarketplaceStatus(item.id,'sold'));actions.appendChild(sold);const hide=document.createElement('button');hide.type='button';hide.className='secondary';hide.textContent='Hide listing';hide.addEventListener('click',()=>updateVinMarketplaceStatus(item.id,'hidden'));actions.appendChild(hide);}
+    else{const restore=document.createElement('button');restore.type='button';restore.textContent='Relist item';restore.addEventListener('click',()=>updateVinMarketplaceStatus(item.id,'active'));actions.appendChild(restore);}
+    const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Delete';remove.addEventListener('click',()=>deleteVinMarketplaceListing(item.id));actions.appendChild(remove);card.appendChild(actions);
+   }
+   list.appendChild(card);
   }
-  list.appendChild(card);
- }
 }
 async function updateVinMarketplaceStatus(id,status){
  if(!currentUser)return;
