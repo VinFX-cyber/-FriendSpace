@@ -1580,7 +1580,9 @@ async function loadVinMarketplace(){
    const heading=document.createElement('h3');heading.textContent=item.title;
    const price=document.createElement('strong');price.textContent=new Intl.NumberFormat('en-NG',{style:'currency',currency:item.currency||'NGN',maximumFractionDigits:2}).format(Number(item.price)||0);price.style.cssText='display:block;color:#1877f2;font-size:19px;margin:6px 0';
    const meta=document.createElement('small');meta.className='muted';meta.textContent=(item.category||'Other')+' · '+new Date(item.created_at).toLocaleDateString();
-   const sellerLine=document.createElement('p');sellerLine.className='muted';sellerLine.textContent='Seller: '+(item.seller_id===currentUser?.id?'You':sellerName);
+   const sellerLine=document.createElement('div');sellerLine.className='muted';sellerLine.style.cssText='display:flex;align-items:center;gap:9px;margin:8px 0';
+   if(seller?.avatar_url){const sellerAvatar=document.createElement('img');sellerAvatar.src=seller.avatar_url;sellerAvatar.alt=sellerName;sellerAvatar.loading='lazy';sellerAvatar.style.cssText='width:34px;height:34px;border-radius:50%;object-fit:cover';sellerLine.appendChild(sellerAvatar);}
+   const sellerLabel=document.createElement('span');sellerLabel.textContent='Seller: '+(item.seller_id===currentUser?.id?'You':sellerName)+(seller?.username?' · @'+seller.username:'');sellerLine.appendChild(sellerLabel);
    card.append(heading,price,meta,sellerLine);
    if(item.status!=='active'){const state=document.createElement('p');state.textContent=item.status==='sold'?'Sold':'Hidden by seller';state.className='muted';card.appendChild(state);}
    const details=document.createElement('div');details.style.cssText='display:none;border-top:1px solid #e4e6eb;margin-top:12px;padding-top:12px';
