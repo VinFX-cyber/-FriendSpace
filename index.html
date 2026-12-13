@@ -592,7 +592,6 @@ const SUPABASE_KEY = "sb_publishable_Ftk2HJc55yRtsGRSQkGA5A_A2JQeHnb";
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 // Shared per-file upload ceiling for all Vin App features (Supabase Free Storage limit).
 const VIN_MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
-const VIN_MAX_UPLOAD_LABEL = '50 MB';
 let currentUser = null;
 let activeConversationUser = null;
 let postPublishing=false, storyPublishing=false, reelPublishing=false, privateMessageSending=false;
@@ -848,7 +847,7 @@ async function createPost(){
   if(error){alert(error.message);return;}
   document.getElementById('postContent').value='';
   document.getElementById('postMedia').value='';
-  document.getElementById('postMediaHint').textContent='Photos and videos up to 50 MB';
+  document.getElementById('postMediaHint').textContent='Photos and videos up to 50 MB per file';
   vinSelectedPostMusic=null;document.getElementById('postMusicSelected').textContent='No music selected';
   await loadPosts();
  }catch(error){alert('Could not publish your post: '+(error?.message||'Please try again.'));}
@@ -938,7 +937,7 @@ async function createStory(){
  if(!currentUser)return alert('Please log in first.');
  const file=document.getElementById('storyMedia')?.files?.[0],caption=document.getElementById('storyCaption')?.value.trim()||'';
  if(!file)return alert('Choose a photo or video first.');
- if(file.size>VIN_MAX_UPLOAD_BYTES)return alert('Please choose a file smaller than 50 MB.');
+ if(file.size>VIN_MAX_UPLOAD_BYTES)return alert('This file is larger than the current 50 MB per-file limit.');
  if(!(file.type.startsWith('image/')||['video/mp4','video/webm','video/quicktime'].includes(file.type)))return alert('Choose an image or MP4, WebM, or MOV video.');
  storyPublishing=true;
  const shareButton=document.querySelector('#vinCreatorEditor .vin-editor-share');if(shareButton){shareButton.disabled=true;shareButton.textContent='Sharing…';}
