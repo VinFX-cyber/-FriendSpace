@@ -887,7 +887,7 @@ async function createPost(){
   if(error){alert(error.message);return;}
   document.getElementById('postContent').value='';
   document.getElementById('postMedia').value='';
-  document.getElementById('postMediaHint').textContent='Photos and videos up to 50 MB per file';
+  document.getElementById('postMediaHint').textContent='Photos compress automatically; videos up to 50 MB';
   vinSelectedPostMusic=null;document.getElementById('postMusicSelected').textContent='No music selected';
   await loadPosts();
  }catch(error){alert('Could not publish your post: '+(error?.message||'Please try again.'));}
