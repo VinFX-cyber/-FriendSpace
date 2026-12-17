@@ -1343,8 +1343,11 @@ async function loadPosts(){
    commentSending=true;
    commentButton.disabled=true;
    commentButton.textContent='Sending...';
-   const sent=await addComment(post.id,commentBox.value);
-   if(!sent){commentSending=false;commentButton.disabled=false;commentButton.textContent='Send';}
+   const sent=await addComment(post.id,commentBox.value,commentList,commentLabel);
+   commentSending=false;
+   commentButton.disabled=false;
+   commentButton.textContent='Send';
+   if(sent)commentBox.value='';
   };
   commentButton.onclick=submitComment;
   commentComposer.append(commentBox,commentButton);
@@ -1385,17 +1388,29 @@ async function deleteVinComment(commentId,postId){
  if(commentButton)commentButton.click();
 }
 
-async function addComment(postId,text){
+async function addComment(postId,text,commentList,commentLabel){
  const content=text.trim();
  if(!content){alert("Write a comment first.");return false;}
  if(!currentUser)return false;
- const {error}=await db.from('comments').insert({post_id:postId,user_id:currentUser.id,content});
+ const {data,error}=await db.from('comments').insert({post_id:postId,user_id:currentUser.id,content}).select('id').single();
  if(error){alert('Comment could not be added: '+error.message);return false;}
- await loadPosts();
- if(viewedProfileId)await loadViewedProfilePosts(viewedProfileId);
- const card=[...document.querySelectorAll('#feed .post')].find(item=>item.dataset.postId===postId);
- const commentButton=card?.querySelector('.post-actions button:nth-child(2)');
- if(commentButton)commentButton.click();
+ if(commentList){
+  const empty=commentList.querySelector('p');
+  if(empty&&empty.textContent.includes('No comments yet'))empty.remove();
+  const row=document.createElement('div');
+  row.style.cssText='display:flex;align-items:flex-start;gap:8px;margin:6px 0;';
+  const p=document.createElement('p');
+  p.style.cssText='flex:1;min-width:0;margin:0;background:#f0f2f5;border-radius:12px;padding:9px 12px;font-size:14px;overflow-wrap:anywhere;';
+  p.textContent='You: '+content;
+  row.appendChild(p);
+  commentList.appendChild(row);
+  commentList.scrollTop=commentList.scrollHeight;
+ }
+ if(commentLabel){
+  const match=commentLabel.textContent.match(/\\((\\d+)\\)/);
+  const count=match?Number(match[1])+1:1;
+  commentLabel.textContent='💬 Comments ('+count+')';
+ }
  return true;
 }
 async function loadFriends(){
