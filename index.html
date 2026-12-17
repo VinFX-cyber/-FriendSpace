@@ -1946,6 +1946,11 @@ async function createReel(){
  }catch(error){alert('Could not publish your Reel: '+(error?.message||'Please try again.'));}
  finally{reelPublishing=false;const button=document.querySelector('#vinCreatorEditor .vin-editor-share');if(button){button.disabled=false;button.textContent='➤';}}
 }
+async function shareVinReel(url,caption){
+  const shareData={title:'Vin App Reel',text:caption||'Watch this Reel on Vin App',url};
+  try{if(navigator.share){await navigator.share(shareData);}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);alert('Reel link copied. You can now share it.');}else{window.prompt('Copy this Reel link to share:',url);}}
+  catch(error){if(error?.name!=='AbortError')alert('Could not share this Reel. Please try again.');}
+ }
 async function loadReels(){
  const area=document.getElementById('reelsFeed');if(!area||!currentUser)return;
  const {data,error}=await db.from('posts').select('*').eq('media_type','video').like('content','[VIN_REEL] %').order('created_at',{ascending:false});
@@ -1977,6 +1982,7 @@ async function loadReels(){
    updateLikeLabel();likeButton.disabled=false;
   };
   card.appendChild(likeButton);
+  const shareButton=document.createElement('button');shareButton.type='button';shareButton.textContent='↗ Share Reel';shareButton.onclick=()=>shareVinReel(post.media_url,vinVisibleText(post.content));card.appendChild(shareButton);
   if(currentUser&&post.user_id===currentUser.id){const del=document.createElement('button');del.type='button';del.textContent='🗑️ Delete Reel';del.onclick=()=>deleteVinPost(post.id);card.appendChild(del);}area.appendChild(card);
  }
 }
