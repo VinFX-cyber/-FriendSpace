@@ -524,7 +524,7 @@ body:not(.vin-authenticated) .site-header .header-links{display:none!important}
 <div class="message-compose"><textarea id="privateMessageText" placeholder="Write a private message..." rows="2" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendPrivateMessage()}"></textarea><button type="button" onclick="sendPrivateMessage()">Send</button></div>
 </section>
 </section>
-<section class="app-page" id="supportPage" style="display:none"><div class="page-title-row"><button class="back-link" type="button" onclick="openMenuPage(event)">‹</button><h2>Customer Support</h2></div><div class="sidebar-card"><h3>Private support chat</h3><p class="muted">Send a message to Vin App Support. Only you and the support team can see this conversation.</p><div id="supportMessageList" class="support-message-list" aria-live="polite">Your support conversation will appear here.</div><textarea id="supportMessageInput" rows="3" maxlength="3000" placeholder="How can we help?"></textarea><button type="button" onclick="sendSupportMessage()">Send message</button><button type="button" class="secondary" onclick="loadSupportMessages()">Refresh</button><p id="supportChatStatus" class="muted" aria-live="polite"></p></div></section><section class="app-page" id="notificationsPage" style="display:none"><section class="notification-panel" id="notificationsCard" style="display:none"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 style="margin:0">Notifications</h3><button type="button" class="secondary" onclick="markAllNotificationsRead()">Mark all read</button></div><div id="notificationsList" style="margin-top:10px">Loading notifications...</div></section>
+<section class="app-page" id="supportPage" style="display:none"><div class="page-title-row"><button class="back-link" type="button" onclick="openMenuPage(event)">‹</button><h2>Customer Support</h2></div><div class="sidebar-card"><h3>Private support chat</h3><p class="muted">Send a message to Vin App Support. Only you and the support team can see this conversation.</p><button id="supportAdminOpen" type="button" class="secondary" style="display:none" onclick="openSupportAdminPage(event)">🛡️ Support administrator inbox</button><div id="supportMessageList" class="support-message-list" aria-live="polite">Your support conversation will appear here.</div><textarea id="supportMessageInput" rows="3" maxlength="3000" placeholder="How can we help?"></textarea><button type="button" onclick="sendSupportMessage()">Send message</button><button type="button" class="secondary" onclick="loadSupportMessages()">Refresh</button><p id="supportChatStatus" class="muted" aria-live="polite"></p></div></section><section class="app-page" id="supportAdminPage" style="display:none"><div class="page-title-row"><button class="back-link" type="button" onclick="openSupportPage(event)">‹</button><h2>Support inbox</h2></div><div class="sidebar-card"><p class="muted">Private administrator view. Select a customer conversation to reply.</p><button type="button" class="secondary" onclick="loadSupportAdminInbox()">Refresh inbox</button><div id="supportAdminThreads" class="support-message-list">Loading conversations...</div><div id="supportAdminReplyArea" style="display:none"><h3 id="supportAdminCustomerTitle">Customer conversation</h3><div id="supportAdminConversation" class="support-message-list"></div><textarea id="supportAdminReplyInput" rows="3" maxlength="3000" placeholder="Write a reply..."></textarea><button type="button" onclick="sendSupportAdminReply()">Send reply</button><p id="supportAdminStatus" class="muted" aria-live="polite"></p></div></div></section><section class="app-page" id="notificationsPage" style="display:none"><section class="notification-panel" id="notificationsCard" style="display:none"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 style="margin:0">Notifications</h3><button type="button" class="secondary" onclick="markAllNotificationsRead()">Mark all read</button></div><div id="notificationsList" style="margin-top:10px">Loading notifications...</div></section>
 </section>
 <section class="profile-settings-page" id="profilePage" style="display:none">
   <div class="profile-settings-inner">
@@ -1797,7 +1797,7 @@ function toggleDarkMode(enabled){document.body.classList.toggle('vin-dark',enabl
 function toggleDataSaver(enabled){document.body.classList.toggle('data-saver',enabled);try{localStorage.setItem('vinDataSaver',enabled?'1':'0');}catch(e){}document.querySelectorAll('video').forEach(v=>{if(enabled)v.preload='none';else v.preload='metadata';});}
 function restoreVinPreferences(){let dark=false,data=false;try{dark=localStorage.getItem('vinDarkMode')==='1';data=localStorage.getItem('vinDataSaver')==='1';}catch(e){}document.body.classList.toggle('vin-dark',dark);document.body.classList.toggle('data-saver',data);const d=document.getElementById('darkModeToggle'),v=document.getElementById('dataSaverToggle');if(d)d.checked=dark;if(v)v.checked=data;}
 function hideAppPages(){
- ['friendsPage','messagesPage','notificationsPage','profilePage','menuPage','settingsPage','featurePage','supportPage'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
+ ['friendsPage','messagesPage','notificationsPage','profilePage','menuPage','settingsPage','featurePage','supportPage','supportAdminPage'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
 }
 function openNotifications(event){
  if(event)event.preventDefault();
@@ -1805,7 +1805,46 @@ function openNotifications(event){
  document.getElementById('notificationsPage').style.display='block';
  loadNotifications();window.scrollTo({top:0,behavior:'smooth'});
 }
-function openSupportPage(event){if(event)event.preventDefault();document.querySelector('.fb-layout').style.display='none';hideAppPages();document.getElementById('supportPage').style.display='block';loadSupportMessages();window.scrollTo({top:0,behavior:'smooth'});}
+let activeSupportCustomerId=null;
+async function checkSupportAdminAccess(){
+ const btn=document.getElementById('supportAdminOpen');if(!btn||!currentUser)return;
+ const {data,error}=await db.from('support_agents').select('user_id').eq('user_id',currentUser.id).maybeSingle();
+ btn.style.display=(!error&&data)?'block':'none';
+}
+async function openSupportAdminPage(event){
+ if(event)event.preventDefault();
+ document.querySelector('.fb-layout').style.display='none';hideAppPages();
+ document.getElementById('supportAdminPage').style.display='block';
+ await loadSupportAdminInbox();window.scrollTo({top:0,behavior:'smooth'});
+}
+async function loadSupportAdminInbox(){
+ const box=document.getElementById('supportAdminThreads');if(!box)return;box.textContent='Loading conversations...';
+ const {data,error}=await db.from('support_messages').select('id,user_id,sender_role,content,created_at').order('created_at',{ascending:false}).limit(500);
+ if(error){box.textContent='Could not load support inbox: '+error.message;return;}
+ box.innerHTML='';
+ const ids=[...new Set((data||[]).map(m=>m.user_id))];
+ if(!ids.length){box.textContent='No customer messages yet.';return;}
+ ids.forEach(uid=>{const msgs=data.filter(m=>m.user_id===uid);const latest=msgs[0];const b=document.createElement('button');b.type='button';b.className='secondary';b.style.cssText='display:block;width:100%;text-align:left;margin:8px 0;padding:12px';const title=document.createElement('strong');title.textContent='Customer '+uid.slice(0,8);const preview=document.createElement('span');preview.textContent=' — '+latest.content.slice(0,100);const when=document.createElement('small');when.textContent='\n'+new Date(latest.created_at).toLocaleString();b.append(title,preview,when);b.onclick=()=>openSupportAdminThread(uid);box.appendChild(b);});
+}
+async function openSupportAdminThread(uid){
+ activeSupportCustomerId=uid;
+ const area=document.getElementById('supportAdminReplyArea');area.style.display='block';
+ document.getElementById('supportAdminCustomerTitle').textContent='Customer '+uid.slice(0,8);
+ const box=document.getElementById('supportAdminConversation');box.textContent='Loading conversation...';
+ const {data,error}=await db.from('support_messages').select('id,user_id,sender_role,content,created_at').eq('user_id',uid).order('created_at',{ascending:true});
+ if(error){box.textContent='Could not load conversation: '+error.message;return;}
+ box.innerHTML='';
+ (data||[]).forEach(msg=>{const item=document.createElement('div');item.className='support-message '+(msg.sender_role==='support'?'support-reply':'support-customer');const who=document.createElement('strong');who.textContent=msg.sender_role==='support'?'Vin App Support':'Customer';const body=document.createElement('p');body.textContent=msg.content;const time=document.createElement('small');time.textContent=new Date(msg.created_at).toLocaleString();item.append(who,body,time);box.appendChild(item);});
+ box.scrollTop=box.scrollHeight;
+}
+async function sendSupportAdminReply(){
+ const input=document.getElementById('supportAdminReplyInput'),status=document.getElementById('supportAdminStatus'),content=input&&input.value.trim();
+ if(!activeSupportCustomerId||!content)return;
+ const {error}=await db.from('support_messages').insert({user_id:activeSupportCustomerId,sender_role:'support',content});
+ if(error){status.textContent='Reply not sent: '+error.message;return;}
+ input.value='';status.textContent='Reply sent.';await openSupportAdminThread(activeSupportCustomerId);await loadSupportAdminInbox();
+}
+function openSupportPage(event){if(event)event.preventDefault();document.querySelector('.fb-layout').style.display='none';hideAppPages();document.getElementById('supportPage').style.display='block';loadSupportMessages();checkSupportAdminAccess();window.scrollTo({top:0,behavior:'smooth'});}
 async function loadSupportMessages(){const list=document.getElementById('supportMessageList');if(!list||!currentUser)return;list.textContent='Loading your messages...';const {data,error}=await db.from('support_messages').select('id,user_id,sender_role,content,created_at').eq('user_id',currentUser.id).order('created_at',{ascending:true});if(error){list.textContent='Could not load support messages.';const status=document.getElementById('supportChatStatus');if(status)status.textContent=error.message;return;}list.innerHTML='';if(!data||!data.length){list.textContent='No messages yet. Send us a message to start.';return;}for(const msg of data){const item=document.createElement('div');item.className='support-message '+(msg.sender_role==='support'?'support-reply':'support-customer');const who=document.createElement('strong');who.textContent=msg.sender_role==='support'?'Vin App Support':'You';const body=document.createElement('p');body.textContent=msg.content;const time=document.createElement('small');time.textContent=new Date(msg.created_at).toLocaleString();item.append(who,body,time);list.appendChild(item);}list.scrollTop=list.scrollHeight;}
 async function sendSupportMessage(){const input=document.getElementById('supportMessageInput'),status=document.getElementById('supportChatStatus'),content=input&&input.value.trim();if(!currentUser||!content)return;const button=document.querySelector('#supportPage button[onclick="sendSupportMessage()"]');if(button){button.disabled=true;button.textContent='Sending...';}if(status)status.textContent='';try{const {error}=await db.from('support_messages').insert({user_id:currentUser.id,sender_role:'customer',content});if(error){if(status)status.textContent='Message not sent: '+error.message;return;}input.value='';await loadSupportMessages();}catch(error){if(status)status.textContent='Message not sent. Please try again.';}finally{if(button){button.disabled=false;button.textContent='Send message';}}}
 function openHome(event){
