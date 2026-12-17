@@ -1323,7 +1323,7 @@ async function loadPosts(){
    if(currentUser&&comment.user_id===currentUser.id){
     const remove=document.createElement('button');
     remove.type='button';remove.textContent='🗑️ Delete';remove.style.cssText='flex:0 0 auto;min-height:38px;padding:9px 12px;font-size:13px;font-weight:700;background:#e4e6eb;color:#1c1e21;border:1px solid #ccd0d5;border-radius:9px;';
-    remove.onclick=()=>deleteVinComment(comment.id,post.id);
+    remove.onclick=()=>deleteVinComment(comment.id,post.id,row,commentLabel);
     row.appendChild(remove);
    }
    commentList.appendChild(row);
@@ -1377,15 +1377,23 @@ async function toggleLike(postId){
  if(viewedProfileId)loadViewedProfilePosts(viewedProfileId);
 }
 
-async function deleteVinComment(commentId,postId){
+async function deleteVinComment(commentId,postId,row,commentLabel){
  if(!currentUser||!confirm('Delete this comment?'))return;
  const {error}=await db.from('comments').delete().eq('id',commentId).eq('user_id',currentUser.id);
  if(error){alert('Comment could not be deleted: '+error.message);return;}
+ if(row)row.remove();
+ if(commentLabel){
+  const match=commentLabel.textContent.match(/\\((\\d+)\\)/);
+  const count=match?Math.max(0,Number(match[1])-1):0;
+  commentLabel.textContent='💬 Comments ('+count+')';
+ }
+ if(row){
+  const list=row.parentElement;
+  if(list&&!list.children.length){const empty=document.createElement('p');empty.textContent='No comments yet. Be the first to comment.';list.appendChild(empty);}
+  return;
+ }
  await loadPosts();
  if(viewedProfileId)await loadViewedProfilePosts(viewedProfileId);
- const card=[...document.querySelectorAll('#feed .post')].find(item=>item.dataset.postId===postId);
- const commentButton=card?.querySelector('.post-actions button:nth-child(2)');
- if(commentButton)commentButton.click();
 }
 
 async function addComment(postId,text,commentList,commentLabel){
@@ -1403,6 +1411,11 @@ async function addComment(postId,text,commentList,commentLabel){
   p.style.cssText='flex:1;min-width:0;margin:0;background:#f0f2f5;border-radius:12px;padding:9px 12px;font-size:14px;overflow-wrap:anywhere;';
   p.textContent='You: '+content;
   row.appendChild(p);
+  const remove=document.createElement('button');
+  remove.type='button';remove.textContent='🗑️ Delete';
+  remove.style.cssText='flex:0 0 auto;min-height:38px;padding:9px 12px;font-size:13px;font-weight:700;background:#e4e6eb;color:#1c1e21;border:1px solid #ccd0d5;border-radius:9px;';
+  remove.onclick=()=>deleteVinComment(data.id,postId,row,commentLabel);
+  row.appendChild(remove);
   commentList.appendChild(row);
   commentList.scrollTop=commentList.scrollHeight;
  }
