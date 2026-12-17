@@ -787,7 +787,7 @@ function startNotificationUpdates(){
  }
 }
 // Web Push device registration. The public VAPID key is safe to expose in the browser.
-const VIN_VAPID_PUBLIC_KEY = "BIp9uCDEa5A4Qjf1dML6hNGqvKlzhgPrZdpfHZbS0-VvXLcj6OEPYiI0ufNxPJJA5_vZ-5u-DwStJJqT0kkN8mI";
+const VIN_VAPID_PUBLIC_KEY = "BPH_PmHHuRQo62SgcYnMm5RUgQ0HiOlYrpC_W4QxPBYMj2BXAt-viuXoL1MHD55zDNrtEVSs_PXu0OKV_ZG5kKM";
 function vinUrlBase64ToUint8Array(value){
  const padding='='.repeat((4-value.length%4)%4);
  const raw=atob((value+padding).replace(/-/g,'+').replace(/_/g,'/'));
@@ -813,6 +813,14 @@ async function vinRefreshPushStatus(){
   const subscription=await registration.pushManager.getSubscription();
   vinSetPushStatus(subscription?'Notifications are enabled on this device.':'Notifications are not enabled on this device.',!!subscription);
  }catch(error){vinSetPushStatus('Could not check notification status: '+error.message,false);}
+}
+async function vinRequestPushDelivery(type,id){
+ try{
+  const {data,error}=await db.functions.invoke('send-push',{body:{type,id}});
+  if(error)console.warn('Vin App push delivery:',error.message||error);
+  else if(data?.error)console.warn('Vin App push delivery:',data.error);
+  return !error&&!data?.error;
+ }catch(error){console.warn('Vin App push delivery:',error?.message||error);return false;}
 }
 async function vinEnablePushNotifications(){
  if(!currentUser){alert('Please sign in first.');return;}
@@ -1951,13 +1959,14 @@ async function openSupportAdminThread(uid){
 async function sendSupportAdminReply(){
  const input=document.getElementById('supportAdminReplyInput'),status=document.getElementById('supportAdminStatus'),content=input&&input.value.trim();
  if(!activeSupportCustomerId||!content)return;
- const {error}=await db.from('support_messages').insert({user_id:activeSupportCustomerId,sender_role:'support',content});
+ const {data:reply,error}=await db.from('support_messages').insert({user_id:activeSupportCustomerId,sender_role:'support',content}).select('id').single();
  if(error){status.textContent='Reply not sent: '+error.message;return;}
+ if(reply?.id)vinRequestPushDelivery('support_reply',reply.id);
  input.value='';status.textContent='Reply sent.';await openSupportAdminThread(activeSupportCustomerId);await loadSupportAdminInbox();
 }
 function openSupportPage(event){if(event)event.preventDefault();document.querySelector('.fb-layout').style.display='none';hideAppPages();document.getElementById('supportPage').style.display='block';loadSupportMessages();checkSupportAdminAccess();window.scrollTo({top:0,behavior:'smooth'});}
 async function loadSupportMessages(){const list=document.getElementById('supportMessageList');if(!list||!currentUser)return;list.textContent='Loading your messages...';const {data,error}=await db.from('support_messages').select('id,user_id,sender_role,content,created_at').eq('user_id',currentUser.id).order('created_at',{ascending:true});if(error){list.textContent='Could not load support messages.';const status=document.getElementById('supportChatStatus');if(status)status.textContent=error.message;return;}list.innerHTML='';if(!data||!data.length){list.textContent='No messages yet. Send us a message to start.';return;}for(const msg of data){const item=document.createElement('div');item.className='support-message '+(msg.sender_role==='support'?'support-reply':'support-customer');const who=document.createElement('strong');who.textContent=msg.sender_role==='support'?'Vin App Support':'You';const body=document.createElement('p');body.textContent=msg.content;const time=document.createElement('small');time.textContent=new Date(msg.created_at).toLocaleString();item.append(who,body,time);list.appendChild(item);}list.scrollTop=list.scrollHeight;}
-async function sendSupportMessage(){const input=document.getElementById('supportMessageInput'),status=document.getElementById('supportChatStatus'),content=input&&input.value.trim();if(!currentUser||!content)return;const button=document.querySelector('#supportPage button[onclick="sendSupportMessage()"]');if(button){button.disabled=true;button.textContent='Sending...';}if(status)status.textContent='';try{const {error}=await db.from('support_messages').insert({user_id:currentUser.id,sender_role:'customer',content});if(error){if(status)status.textContent='Message not sent: '+error.message;return;}input.value='';await loadSupportMessages();}catch(error){if(status)status.textContent='Message not sent. Please try again.';}finally{if(button){button.disabled=false;button.textContent='Send message';}}}
+async function sendSupportMessage(){const input=document.getElementById('supportMessageInput'),status=document.getElementById('supportChatStatus'),content=input&&input.value.trim();if(!currentUser||!content)return;const button=document.querySelector('#supportPage button[onclick="sendSupportMessage()"]');if(button){button.disabled=true;button.textContent='Sending...';}if(status)status.textContent='';try{const {data:customerMessage,error}=await db.from('support_messages').insert({user_id:currentUser.id,sender_role:'customer',content}).select('id').single();if(error){if(status)status.textContent='Message not sent: '+error.message;return;}if(customerMessage?.id)vinRequestPushDelivery('support_customer',customerMessage.id);input.value='';await loadSupportMessages();}catch(error){if(status)status.textContent='Message not sent. Please try again.';}finally{if(button){button.disabled=false;button.textContent='Send message';}}}
 function openHome(event){
  if(event)event.preventDefault();
  hideAppPages();document.querySelector('.fb-layout').style.display='';
@@ -2093,8 +2102,9 @@ function openConversation(userId,displayName){
   if(!content)return;
   privateMessageSending=true;
   try{
-   const {error}=await db.from('messages').insert({sender_id:currentUser.id,receiver_id:activeConversationUser,content:content});
+   const {data:sentMessage,error}=await db.from('messages').insert({sender_id:currentUser.id,receiver_id:activeConversationUser,content:content}).select('id').single();
    if(error){alert('Message could not be sent: '+error.message);return;}
+   if(sentMessage?.id)vinRequestPushDelivery('message',sentMessage.id);
    box.value='';
    await loadPrivateMessages();
    box.focus();
