@@ -503,7 +503,7 @@ body:not(.vin-authenticated) .site-header .header-links{display:none!important}
       <div class="public-profile-head"><img id="publicProfileAvatar" class="public-profile-avatar" alt="Profile photo"><div><h1 id="publicProfileName"></h1><p class="muted" id="publicProfileUsername"></p></div></div>
       <hr>
       <h3>About</h3>
-      <p class="public-profile-bio" id="publicProfileBio"></p>
+      <p class="public-profile-bio" id="publicProfileBio"></p><p class="muted" id="publicProfileLocation"></p>
       <button type="button" id="publicProfileMessage" onclick="messageViewedProfile()">Message</button>
       <hr>
       <h2>Posts</h2>
@@ -533,6 +533,10 @@ body:not(.vin-authenticated) .site-header .header-links{display:none!important}
     <p class="muted">Manage your personal information and profile photo.</p>
     <label for="fullName">Full name</label><input type="text" id="fullName" placeholder="Your full name">
     <label for="bio">Bio</label><textarea id="bio" placeholder="Write your bio"></textarea>
+    <h3>Location</h3><p class="muted">Enter these details yourself. Vin App does not use GPS.</p>
+    <label for="profileCity">City</label><input type="text" id="profileCity" placeholder="Your current city" autocomplete="address-level2">
+    <label for="profileHometown">Hometown</label><input type="text" id="profileHometown" placeholder="Your hometown">
+    <label for="profileCountry">Country</label><input type="text" id="profileCountry" placeholder="Your country" autocomplete="country-name">
     <button onclick="updateProfile()">Save Profile</button>
     <hr><h3>Profile photo</h3>
     <input type="file" id="avatarFile" accept="image/*"><button onclick="uploadAvatar()">Upload Photo</button>
@@ -674,7 +678,7 @@ async function ensureProfile(user){
 }
 async function loadProfile(){
  const {data,error}=await db.from('profiles')
-  .select('username,full_name,bio')
+  .select('username,full_name,bio,city,hometown,country')
   .eq('id',currentUser.id)
   .maybeSingle();
 
@@ -686,6 +690,9 @@ async function loadProfile(){
  if(data){
   document.getElementById('fullName').value=data.full_name || '';
   document.getElementById('bio').value=data.bio || '';
+  document.getElementById('profileCity').value=data.city || '';
+  document.getElementById('profileHometown').value=data.hometown || '';
+  document.getElementById('profileCountry').value=data.country || '';
  }
 }
 
@@ -694,9 +701,12 @@ async function updateProfile(){
 
  const fullName=document.getElementById('fullName').value.trim();
  const bio=document.getElementById('bio').value.trim();
+ const city=document.getElementById('profileCity').value.trim();
+ const hometown=document.getElementById('profileHometown').value.trim();
+ const country=document.getElementById('profileCountry').value.trim();
 
  const {error}=await db.from('profiles')
-  .update({full_name:fullName,bio:bio})
+  .update({full_name:fullName,bio:bio,city:city,hometown:hometown,country:country})
   .eq('id',currentUser.id);
 
  if(error){
@@ -1416,14 +1426,17 @@ async function openUserProfile(userId){
  document.getElementById('publicProfileName').textContent='Loading profile...';
  document.getElementById('publicProfileUsername').textContent='';
  document.getElementById('publicProfileBio').textContent='';
+ document.getElementById('publicProfileLocation').textContent='';
  document.getElementById('publicProfileAvatar').removeAttribute('src');
  viewedProfileId=userId;
- const {data,error}=await db.from('profiles').select('id,username,full_name,bio,avatar_url').eq('id',userId).maybeSingle();
+ const {data,error}=await db.from('profiles').select('id,username,full_name,bio,avatar_url,city,hometown,country').eq('id',userId).maybeSingle();
  if(error){document.getElementById('publicProfileName').textContent='Could not load this profile.';document.getElementById('publicProfileBio').textContent=error.message;return;}
  if(!data){document.getElementById('publicProfileName').textContent='Profile not found';return;}
  document.getElementById('publicProfileName').textContent=data.full_name||data.username||'Vin App user';
  document.getElementById('publicProfileUsername').textContent=data.username?'@'+data.username:'';
  document.getElementById('publicProfileBio').textContent=data.bio||'No bio added yet.';
+ const locationParts=[data.city,data.hometown,data.country].filter(Boolean);
+ document.getElementById('publicProfileLocation').textContent=locationParts.length?'📍 '+locationParts.join(' · '):'';
  if(data.avatar_url)document.getElementById('publicProfileAvatar').src=data.avatar_url;
  document.getElementById('publicProfileMessage').style.display=userId===currentUser.id?'none':'inline-block';
  await loadViewedProfilePosts(userId);
