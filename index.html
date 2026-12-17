@@ -696,6 +696,15 @@ async function loadProfile(){
  }
 }
 
+function vinShowToast(message){
+ const toast=document.createElement('div');
+ toast.textContent=message;
+ toast.style.cssText='position:fixed;top:calc(env(safe-area-inset-top,0px) + 16px);left:50%;transform:translateX(-50%);z-index:100000;background:#1c1e21;color:#fff;padding:12px 18px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.22);font-size:14px;font-weight:600;text-align:center;width:max-content;max-width:calc(100vw - 32px);opacity:0;transition:opacity .2s ease;';
+ document.body.appendChild(toast);
+ requestAnimationFrame(()=>{toast.style.opacity='1';});
+ setTimeout(()=>{toast.style.opacity='0';setTimeout(()=>toast.remove(),220);},2600);
+}
+
 async function updateProfile(){
  if(!currentUser)return;
 
@@ -714,7 +723,7 @@ async function updateProfile(){
   return;
  }
 
- alert('Profile updated successfully! ❤️');
+ vinShowToast('Profile updated successfully! ❤️');
 }
 async function loadAvatar(){
  const {data,error}=await db
