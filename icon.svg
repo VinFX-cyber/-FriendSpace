@@ -1,5 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1877f2"/><stop offset="1" stop-color="#0754c7"/></linearGradient></defs>
-<rect width="512" height="512" rx="112" fill="url(#g)"/>
-<path d="M150 112h222v72H232v72h124v70H232v118h-82z" fill="#fff"/>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#12b8ff"/><stop offset=".48" stop-color="#075bea"/><stop offset="1" stop-color="#071d85"/></linearGradient>
+ <linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#cfeaff"/></linearGradient>
+ <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#61efff"/><stop offset="1" stop-color="#00a8ef"/></linearGradient>
+ <clipPath id="clip"><rect width="512" height="512" rx="112"/></clipPath>
+</defs>
+<g clip-path="url(#clip)">
+ <rect width="512" height="512" fill="url(#bg)"/>
+ <circle cx="256" cy="206" r="178" fill="#0637b5" opacity=".72" stroke="#27c9ff" stroke-width="5"/>
+ <path d="M111 108Q256 28 401 108M79 205Q256 151 433 205M110 310Q256 370 402 310M256 28Q190 110 190 206T256 384M256 28Q322 110 322 206T256 384" fill="none" stroke="#25aaff" stroke-width="5" opacity=".35"/>
+ <g fill="url(#cyan)">
+  <circle cx="183" cy="174" r="22"/><path d="M148 223q5-34 35-34t35 34v27h-70z"/>
+  <circle cx="329" cy="174" r="22"/><path d="M294 223q5-34 35-34t35 34v27h-70z"/>
+ </g>
+ <circle cx="256" cy="162" r="29" fill="url(#v)"/><path d="M209 232q7-49 47-49t47 49v28h-94z" fill="url(#v)"/>
+ <path d="M77 93h82l95 198 99-198h82L291 383q-12 22-30 22h-10q-18 0-30-22z" fill="url(#v)"/>
+ <path d="M67 276q111 97 239 16 72-46 139-24-100 0-165 53-120 96-213-5z" fill="url(#cyan)"/>
+ <circle cx="425" cy="105" r="48" fill="#f10d19" stroke="#ff646b" stroke-width="5"/>
+ <path d="M425 135s-30-22-30-40c0-18 23-25 30-9 7-16 30-9 30 9 0 18-30 40-30 40z" fill="#fff"/>
+ <text x="256" y="458" text-anchor="middle" font-family="Arial,sans-serif" font-size="57" font-weight="800" fill="#fff">Vin App</text>
+</g>
 </svg>
