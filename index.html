@@ -1927,7 +1927,7 @@ function openConversation(userId,displayName){
 }
 
 async function uploadAvatar(){
- const file=document.getElementById('avatarFile').files[0];
+ let file=document.getElementById('avatarFile').files[0];
 
  if(!file){
   alert("Please choose a photo first.");
