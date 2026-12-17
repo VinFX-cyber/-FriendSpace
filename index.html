@@ -452,7 +452,7 @@ input,textarea,select{border-color:#dce2ec;border-radius:11px}
 /* Keep the logged-out screen focused on sign-in; show navigation only after login. */
 body:not(.vin-authenticated) .site-header .header-search,
 body:not(.vin-authenticated) .site-header .header-links{display:none!important}
-</style>
+.support-message-list{display:flex;flex-direction:column;gap:10px;max-height:55vh;overflow-y:auto;padding:12px 0}.support-message{max-width:88%;padding:11px 13px;border-radius:13px;overflow-wrap:anywhere}.support-message p{white-space:pre-wrap;margin:6px 0}.support-message small{font-size:11px;color:#65676b}.support-customer{align-self:flex-end;background:#e7f1ff}.support-reply{align-self:flex-start;background:#f0f2f5}#supportPage textarea{margin:10px 0;resize:vertical}</style>
 </head>
 <body>
 <header class="site-header">
@@ -489,7 +489,7 @@ body:not(.vin-authenticated) .site-header .header-links{display:none!important}
   <div class="welcome-row"><h2 id="welcome"></h2></div>
   <section class="stories-strip" id="storiesStrip" aria-label="Stories"><button type="button" class="story-tile create-story" onclick="openFeaturePage('Stories')"><span class="story-plus">＋</span><strong>Create story</strong></button><button type="button" class="story-tile story-placeholder" onclick="openFriendsHome()"><span class="story-art">👥</span><strong>Find friends</strong></button></section>
   <div class="card create-post-card">
-    <div class="composer-top"><img id="composerAvatar" class="avatar" alt="" src=""><textarea id="postContent" placeholder="What's on your mind?" rows="2"></textarea></div>
+    <div class="composer-top"><img id="composerAvatar" class="avatar" alt="Your profile photo" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2232%22 fill=%22%23e4e6eb%22/%3E%3Ccircle cx=%2232%22 cy=%2224%22 r=%2212%22 fill=%22%2399a1aa%22/%3E%3Cpath d=%22M10 60c2-13 10-20 22-20s20 7 22 20%22 fill=%22%2399a1aa%22/%3E%3C/svg%3E"><textarea id="postContent" placeholder="What's on your mind?" rows="2"></textarea></div>
     <div class="composer-tools"><label for="postMedia">🖼️ Photo / Video</label><span class="muted">Photos compress automatically; videos up to 50 MB</span></div><div class="composer-tools"><button type="button" class="secondary" onclick="openMusicPicker('post')">🎵 Add Music</button><span id="postMusicSelected" class="music-selected">No music selected</span></div>
     <input id="postMedia" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" style="margin-top:8px">
     <small id="postMediaHint" class="muted">Photos compress automatically; videos up to 50 MB</small><button onclick="createPost()">Post</button>
@@ -524,7 +524,7 @@ body:not(.vin-authenticated) .site-header .header-links{display:none!important}
 <div class="message-compose"><textarea id="privateMessageText" placeholder="Write a private message..." rows="2" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendPrivateMessage()}"></textarea><button type="button" onclick="sendPrivateMessage()">Send</button></div>
 </section>
 </section>
-<section class="app-page" id="notificationsPage" style="display:none"><section class="notification-panel" id="notificationsCard" style="display:none"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 style="margin:0">Notifications</h3><button type="button" class="secondary" onclick="markAllNotificationsRead()">Mark all read</button></div><div id="notificationsList" style="margin-top:10px">Loading notifications...</div></section>
+<section class="app-page" id="supportPage" style="display:none"><div class="page-title-row"><button class="back-link" type="button" onclick="openMenuPage(event)">‹</button><h2>Customer Support</h2></div><div class="sidebar-card"><h3>Private support chat</h3><p class="muted">Send a message to Vin App Support. Only you and the support team can see this conversation.</p><div id="supportMessageList" class="support-message-list" aria-live="polite">Your support conversation will appear here.</div><textarea id="supportMessageInput" rows="3" maxlength="3000" placeholder="How can we help?"></textarea><button type="button" onclick="sendSupportMessage()">Send message</button><button type="button" class="secondary" onclick="loadSupportMessages()">Refresh</button><p id="supportChatStatus" class="muted" aria-live="polite"></p></div></section><section class="app-page" id="notificationsPage" style="display:none"><section class="notification-panel" id="notificationsCard" style="display:none"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 style="margin:0">Notifications</h3><button type="button" class="secondary" onclick="markAllNotificationsRead()">Mark all read</button></div><div id="notificationsList" style="margin-top:10px">Loading notifications...</div></section>
 </section>
 <section class="profile-settings-page" id="profilePage" style="display:none">
   <div class="profile-settings-inner">
@@ -561,7 +561,7 @@ body:not(.vin-authenticated) .site-header .header-links{display:none!important}
     <button class="menu-tile" onclick="openFeaturePage('Videos')"><span>▶️</span>Videos</button>
   </div>
   <button class="menu-section-toggle" onclick="openSettingsPage(event)">⚙️ Settings &amp; privacy <span>⌄</span></button>
-  <button class="menu-section-toggle" onclick="openFeaturePage('Help & support')">❔ Help &amp; support <span>⌄</span></button>
+  <button class="menu-section-toggle" onclick="openSupportPage(event)">❔ Help &amp; support <span>⌄</span></button>
   <button class="menu-section-toggle logout-menu" onclick="logout()">↪ Log out</button>
 </section>
 <section class="app-page" id="settingsPage" style="display:none">
@@ -1797,7 +1797,7 @@ function toggleDarkMode(enabled){document.body.classList.toggle('vin-dark',enabl
 function toggleDataSaver(enabled){document.body.classList.toggle('data-saver',enabled);try{localStorage.setItem('vinDataSaver',enabled?'1':'0');}catch(e){}document.querySelectorAll('video').forEach(v=>{if(enabled)v.preload='none';else v.preload='metadata';});}
 function restoreVinPreferences(){let dark=false,data=false;try{dark=localStorage.getItem('vinDarkMode')==='1';data=localStorage.getItem('vinDataSaver')==='1';}catch(e){}document.body.classList.toggle('vin-dark',dark);document.body.classList.toggle('data-saver',data);const d=document.getElementById('darkModeToggle'),v=document.getElementById('dataSaverToggle');if(d)d.checked=dark;if(v)v.checked=data;}
 function hideAppPages(){
- ['friendsPage','messagesPage','notificationsPage','profilePage','menuPage','settingsPage','featurePage'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
+ ['friendsPage','messagesPage','notificationsPage','profilePage','menuPage','settingsPage','featurePage','supportPage'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
 }
 function openNotifications(event){
  if(event)event.preventDefault();
@@ -1805,6 +1805,9 @@ function openNotifications(event){
  document.getElementById('notificationsPage').style.display='block';
  loadNotifications();window.scrollTo({top:0,behavior:'smooth'});
 }
+function openSupportPage(event){if(event)event.preventDefault();document.querySelector('.fb-layout').style.display='none';hideAppPages();document.getElementById('supportPage').style.display='block';loadSupportMessages();window.scrollTo({top:0,behavior:'smooth'});}
+async function loadSupportMessages(){const list=document.getElementById('supportMessageList');if(!list||!currentUser)return;list.textContent='Loading your messages...';const {data,error}=await db.from('support_messages').select('id,user_id,sender_role,content,created_at').eq('user_id',currentUser.id).order('created_at',{ascending:true});if(error){list.textContent='Could not load support messages.';const status=document.getElementById('supportChatStatus');if(status)status.textContent=error.message;return;}list.innerHTML='';if(!data||!data.length){list.textContent='No messages yet. Send us a message to start.';return;}for(const msg of data){const item=document.createElement('div');item.className='support-message '+(msg.sender_role==='support'?'support-reply':'support-customer');const who=document.createElement('strong');who.textContent=msg.sender_role==='support'?'Vin App Support':'You';const body=document.createElement('p');body.textContent=msg.content;const time=document.createElement('small');time.textContent=new Date(msg.created_at).toLocaleString();item.append(who,body,time);list.appendChild(item);}list.scrollTop=list.scrollHeight;}
+async function sendSupportMessage(){const input=document.getElementById('supportMessageInput'),status=document.getElementById('supportChatStatus'),content=input&&input.value.trim();if(!currentUser||!content)return;const button=document.querySelector('#supportPage button[onclick="sendSupportMessage()"]');if(button){button.disabled=true;button.textContent='Sending...';}if(status)status.textContent='';try{const {error}=await db.from('support_messages').insert({user_id:currentUser.id,sender_role:'customer',content});if(error){if(status)status.textContent='Message not sent: '+error.message;return;}input.value='';await loadSupportMessages();}catch(error){if(status)status.textContent='Message not sent. Please try again.';}finally{if(button){button.disabled=false;button.textContent='Send message';}}}
 function openHome(event){
  if(event)event.preventDefault();
  hideAppPages();document.querySelector('.fb-layout').style.display='';
@@ -2007,71 +2010,6 @@ db.auth.onAuthStateChange(async(event,session)=>{
 </script>
 
 
-<script>
-/* Temporary Vin App diagnostic helper. Does not read or transmit account data. */
-(function(){
-  if(window.__vinDiagnosticsInstalled)return;
-  window.__vinDiagnosticsInstalled=true;
-  var entries=[];
-  function safe(value){
-    var text=String(value==null?'Unknown error':value);
-    return text.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi,'[email hidden]')
-      .replace(/(access_token|refresh_token|password|apikey|api_key)=([^&\\s]+)/gi,'$1=[hidden]')
-      .slice(0,1200);
-  }
-  function record(kind,message,source,line,column){
-    entries.push({time:new Date().toLocaleTimeString(),kind:kind,message:safe(message),source:safe(source||''),line:line||'',column:column||''});
-    if(entries.length>30)entries.shift();
-    render();
-  }
-  document.addEventListener('click',function(e){
-    var path=e.composedPath?e.composedPath():[e.target];
-    var el=path.find(function(n){return n&&n.nodeType===1&&n.tagName==='A'&&!String(n.id||'').startsWith('vinDiagnostic');});
-    if(!el)return;
-    var label=(el.title||el.textContent||'link').trim().replace(/\\s+/g,' ').slice(0,60);
-    var handler=el.getAttribute('onclick')||'(no inline handler)';
-    setTimeout(function(){
-      var layout=document.querySelector('.fb-layout');
-      var pages=['friendsPage','messagesPage','notificationsPage','profilePage','menuPage','settingsPage','featurePage'];
-      var state=pages.map(function(id){var p=document.getElementById(id);return id+'='+(p?p.style.display+'/'+getComputedStyle(p).display:'missing');}).join('; ');
-      var report='After tap: '+label+'; handler='+handler+'; fb-layout='+(layout?layout.style.display+'/'+getComputedStyle(layout).display:'missing')+'; '+state;
-      record('Navigation result',report,location.pathname);
-    },150);
-  },true);
-  window.addEventListener('error',function(e){
-    record('JavaScript error',e.message||'Script error',e.filename,e.lineno,e.colno);
-  });
-  window.addEventListener('unhandledrejection',function(e){
-    var reason=e.reason;
-    record('Promise error',reason&&reason.stack?reason.stack:(reason&&reason.message)||reason);
-  });
-  function render(){
-    var out=document.getElementById('vinDiagnosticOutput');
-    var count=document.getElementById('vinDiagnosticCount');
-    if(count)count.textContent=entries.length+' error'+(entries.length===1?'':'s');
-    if(out)out.textContent=entries.length?entries.map(function(x){
-      return '['+x.time+'] '+x.kind+'\\n'+x.message+(x.source?'\\n'+x.source+(x.line?':'+x.line+':'+x.column:''):'');
-    }).join('\\n\\n'):'No JavaScript errors captured yet. Tap the app buttons that are not responding, then check here.';
-  }
-  var style=document.createElement('style');
-  style.textContent='#vinDiagnosticToggle{position:fixed;right:10px;bottom:12px;z-index:2147483646;background:#1b74e4;color:white;border:0;border-radius:20px;padding:10px 14px;font:600 13px Arial;box-shadow:0 2px 9px #0005}#vinDiagnosticPanel{display:none;position:fixed;inset:8% 4% 8%;z-index:2147483647;background:#fff;color:#17202a;border:2px solid #1b74e4;border-radius:12px;padding:14px;box-shadow:0 4px 24px #0008;font:14px Arial;overflow:auto}#vinDiagnosticPanel button{padding:10px;margin:5px 5px 8px 0;border:0;border-radius:8px;background:#e4e6eb;color:#17202a;font-weight:600}#vinDiagnosticOutput{white-space:pre-wrap;overflow-wrap:anywhere;background:#f2f4f7;padding:10px;border-radius:8px;font:12px/1.45 monospace;max-height:65%;overflow:auto}';
-  document.head.appendChild(style);
-  var toggle=document.createElement('button');
-  toggle.id='vinDiagnosticToggle';toggle.type='button';toggle.textContent='App diagnostics';
-  var panel=document.createElement('section');
-  panel.id='vinDiagnosticPanel';
-  panel.innerHTML='<strong>Vin App diagnostics</strong> <span id="vinDiagnosticCount">0 errors</span><div><button id="vinDiagnosticCopy" type="button">Copy report</button><button id="vinDiagnosticClear" type="button">Clear</button><button id="vinDiagnosticClose" type="button">Close</button></div><pre id="vinDiagnosticOutput"></pre><p style="font-size:12px;color:#555">Temporary troubleshooting only. This report contains error details, not your password or messages.</p>';
-  document.body.appendChild(toggle);document.body.appendChild(panel);
-  toggle.addEventListener('click',function(){panel.style.display='block';render();});
-  panel.querySelector('#vinDiagnosticClose').addEventListener('click',function(){panel.style.display='none';});
-  panel.querySelector('#vinDiagnosticClear').addEventListener('click',function(){entries=[];render();});
-  panel.querySelector('#vinDiagnosticCopy').addEventListener('click',function(){
-    var report=entries.map(function(x){return '['+x.time+'] '+x.kind+'\\n'+x.message+'\\n'+x.source+' '+x.line+':'+x.column;}).join('\\n\\n')||'No JavaScript errors captured yet.';
-    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(report).then(function(){alert('Diagnostic report copied.');}).catch(function(){alert('Copy failed. Please select and copy the report text.');});}
-    else{var area=document.createElement('textarea');area.value=report;panel.appendChild(area);area.select();try{document.execCommand('copy');alert('Diagnostic report copied.');}catch(e){alert('Please select and copy the report text.');}area.remove();}
-  });
-  render();
-})();
-</script>
+
 </body>
 </html>
