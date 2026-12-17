@@ -694,6 +694,7 @@ const VIN_MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
  }
 let currentUser = null;
 let activeConversationUser = null;
+let activeMessageRealtimeChannel = null;
 let postPublishing=false, storyPublishing=false, reelPublishing=false, privateMessageSending=false;
 function prepareSignup(){
  const field=document.getElementById('username');
@@ -2125,10 +2126,31 @@ async function loadMessageContacts(){
  if(!list.children.length)list.textContent='No friends to show yet.';
 }
 function backToMessageInbox(){
+ stopMessageRealtimeUpdates();
  activeConversationUser=null;
  document.getElementById('messagesCard').style.setProperty('display','none','important');
  document.getElementById('messagesInbox').style.display='block';
  document.getElementById('privateMessageText').value='';
+}
+function stopMessageRealtimeUpdates(){
+ if(activeMessageRealtimeChannel){
+  db.removeChannel(activeMessageRealtimeChannel);
+  activeMessageRealtimeChannel=null;
+ }
+}
+function startMessageRealtimeUpdates(userId){
+ stopMessageRealtimeUpdates();
+ if(!currentUser||!userId)return;
+ const myId=currentUser.id;
+ activeMessageRealtimeChannel=db.channel('vin-app-chat-'+myId+'-'+userId)
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},payload=>{
+   const msg=payload.new;
+   if(!msg||activeConversationUser!==userId)return;
+   if((msg.sender_id===myId&&msg.receiver_id===userId)||(msg.sender_id===userId&&msg.receiver_id===myId)){
+    loadPrivateMessages();
+   }
+  })
+  .subscribe();
 }
 function openConversation(userId,displayName){
  if(!currentUser||!userId)return;
@@ -2137,6 +2159,7 @@ function openConversation(userId,displayName){
  hideAppPages();
  document.getElementById('messagesPage').style.display='block';
  activeConversationUser=userId;
+ startMessageRealtimeUpdates(userId);
  document.getElementById('messagesInbox').style.display='none';
  const panel=document.getElementById('messagesCard');
  panel.style.setProperty('display','block','important');
@@ -2181,6 +2204,7 @@ function openConversation(userId,displayName){
   finally{privateMessageSending=false;}
  }
  function closeConversation(){
+ stopMessageRealtimeUpdates();
  activeConversationUser=null;
  document.getElementById('messagesCard').style.display='none';
  document.getElementById('privateMessageText').value='';
