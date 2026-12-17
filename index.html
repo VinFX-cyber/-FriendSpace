@@ -448,6 +448,10 @@ input,textarea,select{border-color:#dce2ec;border-radius:11px}
  .feed-heading{margin-top:16px;font-size:18px}
 }
 
+
+/* Keep the logged-out screen focused on sign-in; show navigation only after login. */
+body:not(.vin-authenticated) .site-header .header-search,
+body:not(.vin-authenticated) .site-header .header-links{display:none!important}
 </style>
 </head>
 <body>
@@ -692,6 +696,7 @@ async function loadAvatar(){
  }
 }
  function showApp(user){
+ document.body.classList.add('vin-authenticated');
  currentUser=user;
  document.getElementById('auth').style.display='none';
  document.getElementById('app').style.display='block';
@@ -1927,6 +1932,7 @@ async function uploadAvatar(){
 }
 async function logout(){
  await db.auth.signOut();
+ document.body.classList.remove('vin-authenticated');
  currentUser=null;
  document.getElementById('auth').style.display='block';
  document.getElementById('app').style.display='none';
