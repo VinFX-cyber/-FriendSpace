@@ -490,9 +490,9 @@ body:not(.vin-authenticated) .site-header .header-links{display:none!important}
   <section class="stories-strip" id="storiesStrip" aria-label="Stories"><button type="button" class="story-tile create-story" onclick="openFeaturePage('Stories')"><span class="story-plus">＋</span><strong>Create story</strong></button><button type="button" class="story-tile story-placeholder" onclick="openFriendsHome()"><span class="story-art">👥</span><strong>Find friends</strong></button></section>
   <div class="card create-post-card">
     <div class="composer-top"><img id="composerAvatar" class="avatar" alt="" src=""><textarea id="postContent" placeholder="What's on your mind?" rows="2"></textarea></div>
-    <div class="composer-tools"><label for="postMedia">🖼️ Photo / Video</label><span class="muted">Up to 50 MB per file</span></div><div class="composer-tools"><button type="button" class="secondary" onclick="openMusicPicker('post')">🎵 Add Music</button><span id="postMusicSelected" class="music-selected">No music selected</span></div>
+    <div class="composer-tools"><label for="postMedia">🖼️ Photo / Video</label><span class="muted">Photos compress automatically; videos up to 50 MB</span></div><div class="composer-tools"><button type="button" class="secondary" onclick="openMusicPicker('post')">🎵 Add Music</button><span id="postMusicSelected" class="music-selected">No music selected</span></div>
     <input id="postMedia" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" style="margin-top:8px">
-    <small id="postMediaHint" class="muted">Photos and videos up to 50 MB per file</small><button onclick="createPost()">Post</button>
+    <small id="postMediaHint" class="muted">Photos compress automatically; videos up to 50 MB</small><button onclick="createPost()">Post</button>
   </div>
   <h2 class="feed-heading">News Feed</h2>
   <div id="feed">Loading posts...</div>
@@ -596,6 +596,30 @@ const SUPABASE_KEY = "sb_publishable_Ftk2HJc55yRtsGRSQkGA5A_A2JQeHnb";
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 // Shared per-file upload ceiling for all Vin App features (Supabase Free Storage limit).
 const VIN_MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+
+ // Compress large still photos in the browser before they reach Supabase.
+ // Videos and animated GIFs keep their original format and must stay <= 50 MB.
+ async function vinPrepareUploadFile(file){
+  if(!file)return file;
+  if(!file.type.startsWith('image/')||file.type==='image/gif'||file.size<=8*1024*1024){
+   if(file.size>VIN_MAX_UPLOAD_BYTES)throw new Error('Videos and animated GIFs must be 50 MB or smaller on the free plan.');
+   return file;
+  }
+  try{
+   const objectUrl=URL.createObjectURL(file);
+   try{
+    const img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('This photo format cannot be compressed in this browser.'));image.src=objectUrl;});
+    const scale=Math.min(1,2560/Math.max(img.naturalWidth,img.naturalHeight));
+    const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+    const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Photo compression is not available in this browser.');
+    ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.82));if(!blob)throw new Error('Could not compress this photo.');
+    const compressed=new File([blob],file.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg',lastModified:Date.now()});
+    if(compressed.size>VIN_MAX_UPLOAD_BYTES)throw new Error('This photo is still larger than 50 MB after compression. Please choose a smaller photo.');
+    return compressed.size<file.size?compressed:file;
+   }finally{URL.revokeObjectURL(objectUrl);}
+  }catch(error){if(file.size>VIN_MAX_UPLOAD_BYTES)throw error;return file;}
+ }
 let currentUser = null;
 let activeConversationUser = null;
 let postPublishing=false, storyPublishing=false, reelPublishing=false, privateMessageSending=false;
@@ -839,10 +863,10 @@ function vinAppendMusicPlayer(parent,track){
 async function createPost(){
  if(postPublishing)return;
  const content=document.getElementById('postContent').value.trim();
- const file=document.getElementById('postMedia').files[0];
+ let file=document.getElementById('postMedia').files[0];
  if(!content&&!file&&!vinSelectedPostMusic)return alert("Write something, choose a photo/video, or add music first!");
  if(file){
-  if(file.size>VIN_MAX_UPLOAD_BYTES)return alert("This file is larger than the current 50 MB per-file limit.");
+  try{file=await vinPrepareUploadFile(file);}catch(error){return alert(error.message);}
   const allowed=file.type.startsWith('image/')||['video/mp4','video/webm','video/quicktime'].includes(file.type);
   if(!allowed)return alert("Please choose an image or MP4, WebM, or MOV video.");
  }
@@ -951,9 +975,9 @@ function vinAttachMusicToVideo(video,track){
 async function createStory(){
  if(storyPublishing)return;
  if(!currentUser)return alert('Please log in first.');
- const file=document.getElementById('storyMedia')?.files?.[0],caption=document.getElementById('storyCaption')?.value.trim()||'';
+ let file=document.getElementById('storyMedia')?.files?.[0];const caption=document.getElementById('storyCaption')?.value.trim()||'';
  if(!file)return alert('Choose a photo or video first.');
- if(file.size>VIN_MAX_UPLOAD_BYTES)return alert('This file is larger than the current 50 MB per-file limit.');
+ try{file=await vinPrepareUploadFile(file);}catch(error){return alert(error.message);}
  if(!(file.type.startsWith('image/')||['video/mp4','video/webm','video/quicktime'].includes(file.type)))return alert('Choose an image or MP4, WebM, or MOV video.');
  storyPublishing=true;
  const shareButton=document.querySelector('#vinCreatorEditor .vin-editor-share');if(shareButton){shareButton.disabled=true;shareButton.textContent='Sharing…';}
@@ -1553,17 +1577,17 @@ async function createVinMarketplaceListing(event){
  if(!currentUser){alert('Please log in first.');return;}
  if(vinMarketplacePublishing)return;
  const form=document.getElementById('vinMarketplaceForm'),status=document.getElementById('vinMarketStatus'),button=form.querySelector('button[type="submit"]');
- const title=document.getElementById('vinMarketTitle').value.trim(),description=document.getElementById('vinMarketDescription').value.trim(),price=Number(document.getElementById('vinMarketPrice').value),category=document.getElementById('vinMarketCategory').value,file=document.getElementById('vinMarketImage').files[0];
+ const title=document.getElementById('vinMarketTitle').value.trim(),description=document.getElementById('vinMarketDescription').value.trim(),price=Number(document.getElementById('vinMarketPrice').value),category=document.getElementById('vinMarketCategory').value;let file=document.getElementById('vinMarketImage').files[0];
  if(title.length<2||title.length>100){status.textContent='Item name must be between 2 and 100 characters.';return;}
  if(!Number.isFinite(price)||price<0){status.textContent='Enter a valid price.';return;}
- if(file&&file.size>VIN_MAX_UPLOAD_BYTES){status.textContent='This image is larger than the current 50 MB per-file limit.';return;}
- if(file&&!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)){status.textContent='Choose a JPG, PNG, WebP or GIF image.';return;}
+  if(file&&!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)){status.textContent='Choose a JPG, PNG, WebP or GIF image.';return;}
  vinMarketplacePublishing=true;button.disabled=true;button.textContent='Posting...';status.textContent='';
  try{
   let image_url=null;
   if(file){
+   file=await vinPrepareUploadFile(file);
    const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-   const path=currentUser.id+'/marketplace/'+Date.now()+'_'+safeName;
+   const path=currentUser.id+'/marketplace/+Date.now()+'_'+safeName;
    const {error:uploadError}=await db.storage.from('posts-media').upload(path,file,{contentType:file.type,upsert:false});
    if(uploadError)throw new Error('Photo upload failed: '+uploadError.message);
    const {data:publicData}=db.storage.from('posts-media').getPublicUrl(path);
@@ -1694,7 +1718,7 @@ async function createReel(){
  if(!currentUser)return alert('Please log in first.');
  const file=document.getElementById('reelMedia')?.files?.[0],caption=document.getElementById('reelCaption')?.value.trim()||'';
  if(!file)return alert('Choose a video for your Reel first.');
- if(file.size>VIN_MAX_UPLOAD_BYTES)return alert('This video is larger than the current 50 MB per-file limit.');
+ if(file.size>VIN_MAX_UPLOAD_BYTES)return alert('Videos must be 50 MB or smaller on the free plan.');
  if(!['video/mp4','video/webm','video/quicktime'].includes(file.type))return alert('Choose an MP4, WebM or MOV video.');
  reelPublishing=true;
  const shareButton=document.querySelector('#vinCreatorEditor .vin-editor-share');if(shareButton){shareButton.disabled=true;shareButton.textContent='Sharing…';}
@@ -1909,10 +1933,7 @@ async function uploadAvatar(){
   alert("Please choose a photo first.");
   return;
  }
- if(file.size>VIN_MAX_UPLOAD_BYTES){
-  alert('This photo is larger than the current 50 MB per-file limit.');
-  return;
- }
+ try{file=await vinPrepareUploadFile(file);}catch(error){alert(error.message);return;}
 
  const filePath=currentUser.id+"/"+Date.now()+"."+file.name.split('.').pop();
 
