@@ -955,19 +955,25 @@ function vinAttachMusicToVideo(video,track){
   video.removeEventListener('pause',video._vinMusicHandlers.pause);
   video.removeEventListener('seeking',video._vinMusicHandlers.seeking);
   video.removeEventListener('ended',video._vinMusicHandlers.pause);
+  video.removeEventListener('volumechange',video._vinMusicHandlers.keepOriginalMuted);
  }
  const stop=()=>{if(video._vinMusicAudio){video._vinMusicAudio.pause();}};
  if(!track||!track.streamUrl){
-  video.muted=false;video._vinMusicTrack=null;stop();return;
+  video._vinMusicTrack=null;stop();video.muted=false;video._vinMusicHandlers=null;return;
  }
+ video._vinMusicTrack=track;
+ // When a song is attached, the original video's audio must stay muted.
+ // Native video controls can try to unmute it, so immediately enforce mute.
+ const keepOriginalMuted=()=>{if(video._vinMusicTrack&& !video.muted)video.muted=true;};
+ video.addEventListener('volumechange',keepOriginalMuted);
  video.muted=true;
  const audio=new Audio(track.streamUrl);audio.preload='none';audio.loop=false;
- video._vinMusicAudio=audio;video._vinMusicTrack=track;
+ video._vinMusicAudio=audio;
  const sync=()=>{try{if(Number.isFinite(video.currentTime)&&Math.abs(audio.currentTime-video.currentTime)>0.45)audio.currentTime=video.currentTime;}catch(e){}};
- const play=()=>{sync();audio.play().catch(()=>{});};
+ const play=()=>{video.muted=true;sync();audio.play().catch(()=>{});};
  const pause=()=>audio.pause();
  const seeking=()=>{sync();};
- video._vinMusicHandlers={play,pause,seeking};
+ video._vinMusicHandlers={play,pause,seeking,keepOriginalMuted};
  video.addEventListener('play',play);video.addEventListener('pause',pause);video.addEventListener('seeking',seeking);video.addEventListener('ended',pause);
  if(!video.paused)play();
 }
