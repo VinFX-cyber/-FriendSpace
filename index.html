@@ -672,6 +672,15 @@ async function login(){
  showApp(currentUser);
 }
 
+async function loginWithGoogle(){
+ message("Connecting to Google…");
+ const {error}=await db.auth.signInWithOAuth({
+  provider:'google',
+  options:{redirectTo:window.location.origin+window.location.pathname}
+ });
+ if(error)message(error.message);
+}
+
 async function saveProfile(user,username){
  const {error}=await db.from('profiles').insert({id:user.id,username:username});
  if(error && !error.message.includes("duplicate"))console.log(error.message);
@@ -2164,6 +2173,7 @@ async function logout(){
 db.auth.onAuthStateChange(async(event,session)=>{
  if(session && !currentUser){
   currentUser=session.user;
+  await ensureProfile(session.user);
   showApp(session.user);
  }
 });
