@@ -1806,15 +1806,48 @@ function openNotifications(event){
  loadNotifications();window.scrollTo({top:0,behavior:'smooth'});
 }
 let activeSupportCustomerId=null;
+let supportAdminPollTimer=null;
+let supportAdminUnreadCount=0;
+let supportAdminLastCheck=null;
+function updateSupportAdminBadge(){
+ const btn=document.getElementById('supportAdminOpen');if(!btn)return;
+ let badge=document.getElementById('supportAdminUnreadBadge');
+ if(!badge){badge=document.createElement('span');badge.id='supportAdminUnreadBadge';badge.style.cssText='display:inline-block;margin-left:8px;padding:2px 7px;border-radius:12px;background:#e53935;color:#fff;font-size:12px;font-weight:700';btn.appendChild(badge);}
+ badge.textContent=supportAdminUnreadCount?String(supportAdminUnreadCount):'';
+ badge.style.display=supportAdminUnreadCount?'inline-block':'none';
+}
+function showSupportAdminNotice(message){
+ let toast=document.getElementById('supportAdminNotice');
+ if(!toast){toast=document.createElement('div');toast.id='supportAdminNotice';toast.style.cssText='position:fixed;z-index:99999;left:16px;right:16px;bottom:22px;background:#1f2937;color:#fff;padding:14px 16px;border-radius:12px;box-shadow:0 4px 18px #0004;font-weight:600';document.body.appendChild(toast);}
+ toast.textContent='🔔 '+message;toast.style.display='block';
+ if(toast._hideTimer)clearTimeout(toast._hideTimer);
+ toast._hideTimer=setTimeout(()=>{toast.style.display='none';},6500);
+}
+async function pollSupportAdminMessages(){
+ if(!currentUser||!supportAdminLastCheck)return;
+ const {data,error}=await db.from('support_messages').select('id,user_id,content,created_at').eq('sender_role','customer').gt('created_at',supportAdminLastCheck).order('created_at',{ascending:true}).limit(100);
+ if(error)return;
+ if(data&&data.length){
+  supportAdminUnreadCount+=data.length;updateSupportAdminBadge();
+  const newest=data[data.length-1];supportAdminLastCheck=newest.created_at;
+  showSupportAdminNotice(data.length===1?'New customer support message':'You have '+data.length+' new customer support messages');
+  if(document.getElementById('supportAdminPage')?.style.display==='block')await loadSupportAdminInbox();
+ }else{supportAdminLastCheck=new Date().toISOString();}
+}
 async function checkSupportAdminAccess(){
  const btn=document.getElementById('supportAdminOpen');if(!btn||!currentUser)return;
  const {data,error}=await db.from('support_agents').select('user_id').eq('user_id',currentUser.id).maybeSingle();
  btn.style.display=(!error&&data)?'block':'none';
+ if(!error&&data&&!supportAdminPollTimer){
+  supportAdminLastCheck=new Date().toISOString();
+  supportAdminPollTimer=setInterval(pollSupportAdminMessages,20000);
+ }
 }
 async function openSupportAdminPage(event){
  if(event)event.preventDefault();
  document.querySelector('.fb-layout').style.display='none';hideAppPages();
  document.getElementById('supportAdminPage').style.display='block';
+ supportAdminUnreadCount=0;updateSupportAdminBadge();supportAdminLastCheck=new Date().toISOString();
  await loadSupportAdminInbox();window.scrollTo({top:0,behavior:'smooth'});
 }
 async function loadSupportAdminInbox(){
