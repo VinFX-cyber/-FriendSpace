@@ -1957,7 +1957,27 @@ async function loadReels(){
   const heading=document.createElement('strong');heading.textContent=profile?.full_name||profile?.username||'Vin App user';
   const caption=document.createElement('p');caption.textContent=vinVisibleText(post.content);
   const video=document.createElement('video');video.className='post-media';video.src=post.media_url;video.controls=true;video.playsInline=true;video.preload='metadata';vinAttachMusicToVideo(video,vinExtractMusic(post.content));
-  card.append(heading,caption,video);if(currentUser&&post.user_id===currentUser.id){const del=document.createElement('button');del.type='button';del.textContent='🗑️ Delete Reel';del.onclick=()=>deleteVinPost(post.id);card.appendChild(del);}area.appendChild(card);
+  card.append(heading,caption,video);
+  const {data:reelLikes}=await db.from('likes').select('id,user_id').eq('post_id',post.id);
+  const likes=reelLikes||[];
+  const likeButton=document.createElement('button');likeButton.type='button';
+  const updateLikeLabel=()=>{const liked=likes.some(item=>item.user_id===currentUser.id);likeButton.textContent=(liked?'❤️ Liked · ':'👍 Like · ')+likes.length;likeButton.setAttribute('aria-pressed',String(liked));};
+  updateLikeLabel();
+  likeButton.onclick=async()=>{
+   likeButton.disabled=true;
+   const existing=likes.find(item=>item.user_id===currentUser.id);
+   if(existing){
+    const {error}=await db.from('likes').delete().eq('id',existing.id);
+    if(error)alert('Could not remove like: '+error.message);
+    else{const index=likes.findIndex(item=>item.id===existing.id);if(index>=0)likes.splice(index,1);}
+   }else{
+    const {data:newLike,error}=await db.from('likes').insert({post_id:post.id,user_id:currentUser.id}).select('id,user_id').single();
+    if(error)alert('Could not like Reel: '+error.message);else if(newLike)likes.push(newLike);
+   }
+   updateLikeLabel();likeButton.disabled=false;
+  };
+  card.appendChild(likeButton);
+  if(currentUser&&post.user_id===currentUser.id){const del=document.createElement('button');del.type='button';del.textContent='🗑️ Delete Reel';del.onclick=()=>deleteVinPost(post.id);card.appendChild(del);}area.appendChild(card);
  }
 }
 
