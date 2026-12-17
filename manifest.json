@@ -2,13 +2,13 @@
   "id": "./",
   "name": "Vin App",
   "short_name": "Vin App",
-  "description": "Connect and share with people on Vin App.",
+  "description": "Connect • Share • Belong",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#f0f2f5",
-  "theme_color": "#1877f2",
+  "theme_color": "#075bea",
   "icons": [
     {
       "src": "./icon.svg",
