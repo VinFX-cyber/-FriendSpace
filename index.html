@@ -581,6 +581,7 @@ body:not(.vin-authenticated) .site-header .header-links{display:none!important}
   <label class="settings-row"><span>🌙 <span><strong>Dark mode</strong><small>Use a darker appearance</small></span></span><input id="darkModeToggle" type="checkbox" onchange="toggleDarkMode(this.checked)"></label>
   <label class="settings-row"><span>📶 <span><strong>Data saver</strong><small>Reduce automatic media loading</small></span></span><input id="dataSaverToggle" type="checkbox" onchange="toggleDataSaver(this.checked)"></label>
   <button class="settings-row" onclick="openNotifications(event)">🔔 <span><strong>Notifications</strong><small>View your latest notifications</small></span>›</button>
+  <div class="sidebar-card" style="margin:8px 0 14px"><h3 style="margin:0 0 6px">Push notifications</h3><p class="muted" style="margin:0 0 10px">Get alerts on this device, including when Vin App is closed (after server delivery is configured).</p><button id="vinPushEnableButton" type="button" onclick="vinEnablePushNotifications()">Enable notifications on this device</button><button id="vinPushDisableButton" type="button" class="secondary" style="display:none;margin-left:8px" onclick="vinDisablePushNotifications()">Turn off on this device</button><p id="vinPushStatus" class="muted" role="status" aria-live="polite" style="margin:8px 0 0">Checking this device…</p></div>
   <button class="settings-row" onclick="openFeaturePage('Language and region')">🌐 <span><strong>Language and region</strong><small>Choose your display language</small></span>›</button>
   <h3 class="settings-heading">Audience and visibility</h3>
   <button class="settings-row" onclick="openFeaturePage('Privacy')">🔒 <span><strong>Privacy checkup</strong><small>Review who can see your content</small></span>›</button>
@@ -773,6 +774,7 @@ async function loadAvatar(){
  loadFriends();
  loadNotifications();
  startNotificationUpdates();
+ vinRefreshPushStatus();
 }
 let notificationRefreshTimer=null;
 function startNotificationUpdates(){
@@ -784,6 +786,75 @@ function startNotificationUpdates(){
    .subscribe();
  }
 }
+// Web Push device registration. The public VAPID key is safe to expose in the browser.
+const VIN_VAPID_PUBLIC_KEY = "BIp9uCDEa5A4Qjf1dML6hNGqvKlzhgPrZdpfHZbS0-VvXLcj6OEPYiI0ufNxPJJA5_vZ-5u-DwStJJqT0kkN8mI";
+function vinUrlBase64ToUint8Array(value){
+ const padding='='.repeat((4-value.length%4)%4);
+ const raw=atob((value+padding).replace(/-/g,'+').replace(/_/g,'/'));
+ return Uint8Array.from([...raw].map(ch=>ch.charCodeAt(0)));
+}
+function vinSetPushStatus(text,enabled){
+ const status=document.getElementById('vinPushStatus');
+ const on=document.getElementById('vinPushEnableButton');
+ const off=document.getElementById('vinPushDisableButton');
+ if(status)status.textContent=text;
+ if(on)on.style.display=enabled?'none':'inline-block';
+ if(off)off.style.display=enabled?'inline-block':'none';
+}
+async function vinRefreshPushStatus(){
+ const status=document.getElementById('vinPushStatus');
+ if(!status)return;
+ if(!currentUser){vinSetPushStatus('Sign in to enable notifications.',false);return;}
+ if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
+  vinSetPushStatus('Push notifications are not supported by this browser. Try an up-to-date browser and install Vin App on your device.',false);return;
+ }
+ try{
+  const registration=await navigator.serviceWorker.ready;
+  const subscription=await registration.pushManager.getSubscription();
+  vinSetPushStatus(subscription?'Notifications are enabled on this device.':'Notifications are not enabled on this device.',!!subscription);
+ }catch(error){vinSetPushStatus('Could not check notification status: '+error.message,false);}
+}
+async function vinEnablePushNotifications(){
+ if(!currentUser){alert('Please sign in first.');return;}
+ if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
+  vinSetPushStatus('This browser does not support web push notifications.',false);return;
+ }
+ const button=document.getElementById('vinPushEnableButton');
+ if(button){button.disabled=true;button.textContent='Enabling…';}
+ try{
+  const permission=Notification.permission==='default'?await Notification.requestPermission():Notification.permission;
+  if(permission!=='granted')throw new Error(permission==='denied'?'Notifications are blocked in your browser settings.':'Notification permission was not granted.');
+  const registration=await navigator.serviceWorker.ready;
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vinUrlBase64ToUint8Array(VIN_VAPID_PUBLIC_KEY)});
+  const json=subscription.toJSON();
+  const keys=json.keys||{};
+  if(!json.endpoint||!keys.p256dh||!keys.auth)throw new Error('This device did not provide a complete push subscription.');
+  const {error}=await db.from('push_subscriptions').upsert({
+   user_id:currentUser.id,endpoint:json.endpoint,p256dh:keys.p256dh,auth:keys.auth,user_agent:navigator.userAgent,updated_at:new Date().toISOString()
+  },{onConflict:'endpoint'});
+  if(error)throw error;
+  vinSetPushStatus('Notifications are enabled on this device. We are finishing server delivery setup.',true);
+  vinShowToast('This device is registered for Vin App notifications. ❤️');
+ }catch(error){
+  vinSetPushStatus('Could not enable notifications: '+(error.message||'Unknown error'),false);
+  console.error('Vin App push registration:',error);
+ }finally{if(button){button.disabled=false;button.textContent='Enable notifications on this device';}}
+}
+async function vinDisablePushNotifications(){
+ try{
+  const registration=await navigator.serviceWorker.ready;
+  const subscription=await registration.pushManager.getSubscription();
+  if(subscription){
+   const endpoint=subscription.endpoint;
+   const {error}=await db.from('push_subscriptions').delete().eq('user_id',currentUser.id).eq('endpoint',endpoint);
+   if(error)throw error;
+   await subscription.unsubscribe();
+  }
+  vinSetPushStatus('Notifications are turned off on this device.',false);
+ }catch(error){vinSetPushStatus('Could not turn off notifications: '+error.message,false);}
+}
+
 function message(text){
  document.getElementById('message').textContent=text;
 }
