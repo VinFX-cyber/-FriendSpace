@@ -472,10 +472,10 @@ body:not(.vin-authenticated) .site-header .header-links{display:none!important}
 <main>
 <div class="card auth-card" id="auth">
 <h2>Welcome to Vin App</h2>
-<input id="username" placeholder="Username (for sign up)">
+<input id="username" placeholder="Username (for sign up)" style="display:none">
 <input id="email" type="email" placeholder="Email address">
 <input id="password" type="password" placeholder="Password">
-<button onclick="signup()">Create Account</button>
+<button onclick="prepareSignup()">Create Account</button>
 <button class="secondary" onclick="login()">Log In</button>
 <p id="message"></p>
 </div>
@@ -599,6 +599,17 @@ const VIN_MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 let currentUser = null;
 let activeConversationUser = null;
 let postPublishing=false, storyPublishing=false, reelPublishing=false, privateMessageSending=false;
+function prepareSignup(){
+ const field=document.getElementById('username');
+ if(field.style.display==='none'){
+  field.style.display='block';
+  field.focus();
+  message("Choose a username to create your account, then tap Create Account again.");
+  return;
+ }
+ signup();
+}
+
 async function signup(){
  const email=document.getElementById('email').value.trim();
  const password=document.getElementById('password').value;
