@@ -1382,6 +1382,8 @@ async function loadApprovedVinAds(feed){
   if(ad.image_url){
    try{const imageUrl=new URL(ad.image_url);if(imageUrl.protocol==='https:'||imageUrl.protocol==='http:'){const img=document.createElement('img');img.className='post-media';img.src=imageUrl.href;img.alt=ad.title||'Sponsored product';img.loading='lazy';card.appendChild(img);}}catch(_){}
   }
+  const contact=document.createElement('a');contact.href='mailto:'+encodeURIComponent(ad.contact_email||'');contact.textContent='Contact seller';contact.className='button';contact.style.cssText='display:inline-block;text-decoration:none;text-align:center;margin:10px 8px 0 0';
+  if(ad.contact_email)card.appendChild(contact);
   if(ad.destination_url){
    try{const destination=new URL(ad.destination_url);if(destination.protocol==='https:'||destination.protocol==='http:'){const link=document.createElement('a');link.href=destination.href;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Learn more';link.className='button';link.style.cssText='display:inline-block;text-decoration:none;text-align:center;margin-top:10px';card.appendChild(link);}}catch(_){}
   }
