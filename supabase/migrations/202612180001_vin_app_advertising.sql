@@ -78,7 +78,7 @@ with check (
   and exists (
     select 1 from public.vin_advertisements a
     where a.id = advertisement_id and a.advertiser_id = auth.uid()
-      and a.currency = currency and a.budget = amount
+      and a.currency = public.vin_ad_payments.currency and a.budget = public.vin_ad_payments.amount
   )
 );
 
