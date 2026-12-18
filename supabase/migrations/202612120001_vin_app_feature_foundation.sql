@@ -108,6 +108,7 @@ alter table public.vin_marketplace_listings enable row level security;
 alter table public.vin_events enable row level security;
 alter table public.vin_event_attendees enable row level security;
 alter table public.vin_saved_posts enable row level security;
+grant select, insert, delete on public.vin_saved_posts to authenticated;
 
 drop policy if exists "vin groups readable" on public.vin_groups;
 create policy "vin groups readable" on public.vin_groups
