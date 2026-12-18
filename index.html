@@ -1817,7 +1817,7 @@ async function loadMyVinAds(){
   box.appendChild(card);
  }
 }
-async function checkVinAdsAdminAccess(){
+async async function checkVinAdsAdminAccess(){
  const button=document.getElementById('vinAdsAdminOpen');if(!button||!currentUser)return;
  const {data,error}=await db.from('support_agents').select('user_id').eq('user_id',currentUser.id).maybeSingle();
  button.style.display=(!error&&data)?'block':'none';
