@@ -1785,6 +1785,72 @@ function openFeaturePage(name,event){
 }
 
 
+
+function vinAdStatusLabel(status){return ({pending:'Pending review',awaiting_payment:'Awaiting payment',approved:'Approved',rejected:'Rejected',paused:'Paused',ended:'Ended'})[status]||status;}
+function vinAdCardText(ad){return ad.business_name+' — '+ad.title+' | '+ad.currency+' '+Number(ad.budget).toLocaleString()+' | '+ad.duration_days+' days | '+vinAdStatusLabel(ad.status);}
+async function createVinAdRequest(event){
+ event.preventDefault();const form=document.getElementById('vinAdRequestForm'),status=document.getElementById('vinAdFormStatus');if(!currentUser||!form)return;
+ const button=form.querySelector('button[type="submit"]');button.disabled=true;status.textContent='Submitting...';
+ const val=id=>document.getElementById(id).value.trim();
+ const payload={advertiser_id:currentUser.id,business_name:val('vinAdBusiness'),contact_email:val('vinAdEmail'),title:val('vinAdTitle'),description:val('vinAdDescription'),image_url:val('vinAdImage')||null,destination_url:val('vinAdDestination')||null,budget:Number(val('vinAdBudget')),currency:val('vinAdCurrency'),duration_days:Number(val('vinAdDuration')),status:'pending'};
+ const {error}=await db.from('vin_advertisements').insert(payload);button.disabled=false;
+ if(error){status.textContent='Could not submit: '+error.message;return;}
+ form.reset();document.getElementById('vinAdEmail').value=currentUser.email||'';status.textContent='Advert submitted for review.';await loadMyVinAds();
+}
+async function loadMyVinAds(){
+ const box=document.getElementById('myVinAdsList');if(!box||!currentUser)return;box.textContent='Loading your requests...';
+ const {data,error}=await db.from('vin_advertisements').select('*').eq('advertiser_id',currentUser.id).order('created_at',{ascending:false});
+ if(error){box.textContent='Could not load adverts: '+error.message;return;}box.innerHTML='';
+ if(!data?.length){box.textContent='You have not submitted an advert yet.';return;}
+ for(const ad of data){
+  const card=document.createElement('div');card.className='card';card.style.padding='14px';card.style.margin='10px 0';
+  const title=document.createElement('h3');title.textContent=ad.title;const detail=document.createElement('p');detail.textContent=vinAdCardText(ad);const note=document.createElement('p');note.className='muted';note.textContent=ad.admin_note||'No admin message yet.';card.append(title,detail,note);
+  const {data:payments}=await db.from('vin_ad_payments').select('status,admin_note,created_at').eq('advertisement_id',ad.id).order('created_at',{ascending:false});
+  (payments||[]).forEach(p=>{const line=document.createElement('p');line.className='muted';line.textContent='Payment: '+p.status+(p.admin_note?' — '+p.admin_note:'');card.appendChild(line);});
+  if(ad.status==='awaiting_payment'&&!(payments||[]).some(p=>p.status==='pending')){
+   const form=document.createElement('form');const ref=document.createElement('input');ref.required=true;ref.minLength=3;ref.maxLength=160;ref.placeholder='Bank transfer reference';const send=document.createElement('button');send.type='submit';send.textContent='Submit payment reference';const msg=document.createElement('p');msg.className='muted';form.append(ref,send,msg);
+   form.onsubmit=async ev=>{ev.preventDefault();send.disabled=true;const {error:e}=await db.from('vin_ad_payments').insert({advertisement_id:ad.id,advertiser_id:currentUser.id,amount:ad.budget,currency:ad.currency,payment_method:'bank_transfer',payment_reference:ref.value.trim(),status:'pending'});send.disabled=false;msg.textContent=e?'Could not submit: '+e.message:'Payment reference submitted for verification.';if(!e)await loadMyVinAds();};card.appendChild(form);
+  }
+  box.appendChild(card);
+ }
+}
+async function checkVinAdsAdminAccess(){
+ const button=document.getElementById('vinAdsAdminOpen');if(!button||!currentUser)return;
+ const {data,error}=await db.from('support_agents').select('user_id').eq('user_id',currentUser.id).maybeSingle();
+ button.style.display=(!error&&data)?'block':'none';
+}
+async function openVinAdsAdmin(event){
+ if(event)event.preventDefault();if(!currentUser)return;
+ const {data,error}=await db.from('support_agents').select('user_id').eq('user_id',currentUser.id).maybeSingle();
+ if(error||!data){alert('You do not have administrator access.');return;}
+ document.querySelector('.fb-layout').style.display='none';hideAppPages();document.getElementById('vinAdsAdminPage').style.display='block';await loadVinAdsAdmin();window.scrollTo({top:0,behavior:'smooth'});
+}
+async function loadVinAdsAdmin(){
+ const box=document.getElementById('vinAdsAdminList');if(!box)return;box.textContent='Loading advertising requests...';
+ const {data:ads,error}=await db.from('vin_advertisements').select('*').order('created_at',{ascending:false});
+ if(error){box.textContent='Could not load requests: '+error.message;return;}box.innerHTML='';
+ const {data:payments,pError}=await db.from('vin_ad_payments').select('*').order('created_at',{ascending:false});
+ if(pError){const warning=document.createElement('p');warning.textContent='Payment load error: '+pError.message;box.appendChild(warning);}
+ if(!ads?.length){box.textContent='No adverts submitted yet.';return;}
+ for(const ad of ads){
+  const card=document.createElement('div');card.className='card';card.style.padding='14px';card.style.margin='12px 0';
+  const h=document.createElement('h3');h.textContent=ad.business_name+' — '+ad.title;const details=document.createElement('p');details.textContent=vinAdCardText(ad)+' | '+ad.contact_email;const description=document.createElement('p');description.textContent=ad.description||'No description';const note=document.createElement('textarea');note.rows=2;note.maxLength=1000;note.placeholder='Admin note or payment instructions';note.value=ad.admin_note||'';
+  const save=document.createElement('button');save.type='button';save.className='secondary';save.textContent='Save note';save.onclick=async()=>{save.disabled=true;const {error:e}=await db.from('vin_advertisements').update({admin_note:note.value,updated_at:new Date().toISOString()}).eq('id',ad.id);save.disabled=false;if(e)alert(e.message);else alert('Note saved.');};
+  card.append(h,details,description,note,save);
+  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
+  for(const item of [['awaiting_payment','Request payment'],['rejected','Reject'],['paused','Pause'],['ended','End']]){
+   const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=item[1];b.onclick=async()=>{b.disabled=true;const {error:e}=await db.from('vin_advertisements').update({status:item[0],admin_note:note.value,updated_at:new Date().toISOString()}).eq('id',ad.id);b.disabled=false;if(e)alert(e.message);else await loadVinAdsAdmin();};actions.appendChild(b);
+  }
+  card.appendChild(actions);
+  (payments||[]).filter(p=>p.advertisement_id===ad.id).forEach(p=>{
+   const area=document.createElement('div');area.style.cssText='border-top:1px solid #ddd;margin-top:12px;padding-top:10px';const info=document.createElement('p');info.textContent='Payment '+p.status+': '+p.currency+' '+Number(p.amount).toLocaleString()+' | Reference: '+p.payment_reference;const paymentNote=document.createElement('input');paymentNote.placeholder='Payment verification note';paymentNote.value=p.admin_note||'';
+   const confirmButton=document.createElement('button');confirmButton.type='button';confirmButton.textContent='Confirm payment and approve advert';confirmButton.onclick=async()=>{if(!window.confirm('Confirm that this payment has actually been received?'))return;confirmButton.disabled=true;const {error:e}=await db.from('vin_ad_payments').update({status:'confirmed',confirmed_by:currentUser.id,confirmed_at:new Date().toISOString(),admin_note:paymentNote.value}).eq('id',p.id);if(e){confirmButton.disabled=false;alert(e.message);return;}const {error:ae}=await db.from('vin_advertisements').update({status:'approved',admin_note:note.value,updated_at:new Date().toISOString()}).eq('id',ad.id);if(ae)alert('Payment confirmed but advert approval failed: '+ae.message);await loadVinAdsAdmin();};
+   const rejectButton=document.createElement('button');rejectButton.type='button';rejectButton.className='secondary';rejectButton.textContent='Reject payment';rejectButton.onclick=async()=>{const {error:e}=await db.from('vin_ad_payments').update({status:'rejected',admin_note:paymentNote.value}).eq('id',p.id);if(e)alert(e.message);else await loadVinAdsAdmin();};
+   area.append(info,paymentNote,confirmButton,rejectButton);card.appendChild(area);
+  });
+  box.appendChild(card);
+ }
+}
 let vinMarketplacePublishing=false;
 async function createVinMarketplaceListing(event){
  event.preventDefault();
