@@ -804,6 +804,7 @@ async function loadVinMemories(){
   const date=document.createElement('p');date.className='muted';date.textContent='On this day · '+new Date(post.created_at).toLocaleDateString();card.appendChild(date);
   const content=document.createElement('p');content.textContent=typeof vinVisibleText==='function'?vinVisibleText(post.content||''):(post.content||'');if(content.textContent)card.appendChild(content);
   if(post.media_url){const cleanUrl=post.media_url.split('?')[0].toLowerCase();if(['.mp4','.webm','.mov'].some(ext=>cleanUrl.endsWith(ext))){const video=document.createElement('video');video.src=post.media_url;video.controls=true;video.playsInline=true;video.style.cssText='width:100%;max-height:360px;border-radius:10px';card.appendChild(video);}else{const img=document.createElement('img');img.src=post.media_url;img.alt='Memory';img.loading='lazy';img.style.cssText='width:100%;border-radius:10px';card.appendChild(img);}}
+  if(post.user_id===currentUser.id){const del=document.createElement('button');del.type='button';del.textContent='Delete post';del.className='secondary';del.style.cssText='margin-top:10px;background:#dc2626;color:#fff';del.onclick=async()=>{await deleteVinPost(post.id);await loadVinMemories();};card.appendChild(del);}
   area.appendChild(card);
  }
 }
