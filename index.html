@@ -2073,11 +2073,17 @@ async function loadVinGroups(){
   const status=document.createElement('p');status.className='muted';
   const member=membership.get(group.id);
   const action=document.createElement('button');action.type='button';
-  if(member&&member.role==='owner'){status.textContent='You created this group';action.textContent='Owner';action.disabled=true;}
-  else if(member){status.textContent='You are a member';action.textContent='Leave group';action.className='secondary';action.addEventListener('click',()=>leaveVinGroup(group.id));}
-  else{status.textContent='Join this community';action.textContent='Join group';action.addEventListener('click',()=>joinVinGroup(group.id));}
-  card.append(title,privacy,desc,status,action);list.appendChild(card);
+  if(group.owner_id===currentUser.id){status.textContent='You created this group';action.textContent='Owner';action.disabled=true;const del=document.createElement('button');del.type='button';del.textContent='Delete group';del.className='secondary';del.style.cssText='margin-left:8px;background:#dc2626;color:#fff';del.addEventListener('click',()=>deleteVinGroup(group.id,group.name));card.append(title,privacy,desc,status,action,del);}
+  else if(member){status.textContent='You are a member';action.textContent='Leave group';action.className='secondary';action.addEventListener('click',()=>leaveVinGroup(group.id));card.append(title,privacy,desc,status,action);}
+  else{status.textContent='Join this community';action.textContent='Join group';action.addEventListener('click',()=>joinVinGroup(group.id));card.append(title,privacy,desc,status,action);}
+  list.appendChild(card);
  });
+}
+async function deleteVinGroup(groupId,groupName){
+ if(!currentUser||!confirm('Permanently delete the group "'+groupName+'"? This will also remove its memberships.'))return;
+ const {error}=await db.from('vin_groups').delete().eq('id',groupId).eq('owner_id',currentUser.id);
+ if(error){alert('Could not delete group: '+error.message);return;}
+ alert('Your group has been deleted.');await loadVinGroups();
 }
 async function createVinGroup(event){
  event.preventDefault();if(!currentUser){alert('Please log in first.');return;}
