@@ -841,7 +841,7 @@ async function loadAvatar(){
 
  restoreVinPreferences();
  loadAvatar();
- loadPosts();
+ loadSavedPostIds().then(()=>loadPosts()).catch(()=>loadPosts());
  loadStories();
  loadProfile();
  loadFriends();
@@ -1207,18 +1207,33 @@ async function loadStoryViewer(){
 async function viewStory(id){openFeaturePage('Stories');await loadStoryViewer();const card=document.querySelector('#storyViewerList article[data-story-id="'+id+'"]');if(card)card.scrollIntoView({behavior:'smooth',block:'start'});}
 
 
-function savedPostKey(){return 'vinSavedPosts_'+(currentUser?.id||'guest');}
-function getSavedPostIds(){try{return JSON.parse(localStorage.getItem(savedPostKey())||'[]');}catch(e){return [];}}
-function isPostSaved(id){return getSavedPostIds().includes(id);}
-function toggleSavedPost(id,button){
- let ids=getSavedPostIds();
- if(ids.includes(id))ids=ids.filter(x=>x!==id);else ids.unshift(id);
- try{localStorage.setItem(savedPostKey(),JSON.stringify(ids));}catch(e){alert('Could not save this post on this device.');return;}
- if(button)button.textContent=ids.includes(id)?'🔖 Saved':'🔖 Save';
+let vinSavedPostIds=new Set();
+async function loadSavedPostIds(){
+ if(!currentUser){vinSavedPostIds=new Set();return;}
+ const {data,error}=await db.from('vin_saved_posts').select('post_id').eq('user_id',currentUser.id);
+ if(error){console.warn('Saved posts could not load:',error.message);vinSavedPostIds=new Set();return;}
+ vinSavedPostIds=new Set((data||[]).map(row=>row.post_id));
+}
+function isPostSaved(id){return vinSavedPostIds.has(id);}
+async function toggleSavedPost(id,button){
+ if(!currentUser){alert('Please log in to save posts.');return;}
+ const wasSaved=vinSavedPostIds.has(id);
+ if(button)button.disabled=true;
+ const result=wasSaved
+  ?await db.from('vin_saved_posts').delete().eq('user_id',currentUser.id).eq('post_id',id)
+  :await db.from('vin_saved_posts').insert({user_id:currentUser.id,post_id:id});
+ if(button)button.disabled=false;
+ if(result.error){alert('Could not update saved post: '+result.error.message);return;}
+ if(wasSaved)vinSavedPostIds.delete(id);else vinSavedPostIds.add(id);
+ if(button)button.textContent=wasSaved?'🔖 Save':'🔖 Saved';
 }
 async function loadSavedPosts(){
  const area=document.getElementById('savedPostsList');if(!area||!currentUser)return;
- const ids=getSavedPostIds();if(!ids.length){area.textContent='You have not saved any posts yet.';return;}
+ area.textContent='Loading saved posts...';
+ const {data:saved,error:savedError}=await db.from('vin_saved_posts').select('post_id,created_at').eq('user_id',currentUser.id).order('created_at',{ascending:false});
+ if(savedError){area.textContent='Could not load saved posts: '+savedError.message;return;}
+ const ids=(saved||[]).map(row=>row.post_id);vinSavedPostIds=new Set(ids);
+ if(!ids.length){area.textContent='You have not saved any posts yet.';return;}
  const {data,error}=await db.from('posts').select('*').in('id',ids);
  if(error){area.textContent='Could not load saved posts: '+error.message;return;}
  area.innerHTML='';
@@ -1803,7 +1818,7 @@ function openFeaturePage(name,event){
  if(event)event.preventDefault();document.querySelector('.fb-layout').style.display='none';hideAppPages();const page=document.getElementById('featurePage');page.style.display='block';document.getElementById('featureTitle').textContent=name;const area=document.getElementById('featureContent');
  if(name==='Advertise'){area.innerHTML='<div class="card" style="padding:16px;margin-bottom:16px"><h3>Promote your business</h3><p class="muted">Submit your advert for review. Vin App will contact you with payment instructions after reviewing it. Your advert will only run after payment is confirmed and approved.</p><form id="vinAdRequestForm"><label for="vinAdBusiness">Business name</label><input id="vinAdBusiness" maxlength="120" minlength="2" required placeholder="Business name"><label for="vinAdEmail">Contact email</label><input id="vinAdEmail" type="email" maxlength="254" required><label for="vinAdTitle">Advert title</label><input id="vinAdTitle" maxlength="120" minlength="3" required placeholder="What are you promoting?"><label for="vinAdDescription">Description</label><textarea id="vinAdDescription" maxlength="2000" rows="4"></textarea><label for="vinAdImage">Image URL (optional)</label><input id="vinAdImage" type="url" placeholder="https://..."><label for="vinAdDestination">Website or contact link (optional)</label><input id="vinAdDestination" type="url" placeholder="https://..."><label for="vinAdBudget">Advertising budget</label><input id="vinAdBudget" type="number" min="1" step="0.01" required><label for="vinAdCurrency">Currency</label><select id="vinAdCurrency"><option value="NGN">NGN</option><option value="USD">USD</option><option value="GBP">GBP</option><option value="EUR">EUR</option></select><label for="vinAdDuration">Duration</label><select id="vinAdDuration"><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option><option value="60">60 days</option><option value="90">90 days</option></select><button type="submit">Submit advert for review</button><p id="vinAdFormStatus" class="muted"></p></form></div><h3>My advertising requests</h3><div id="myVinAdsList">Loading...</div><button id="vinAdsAdminOpen" type="button" class="secondary" style="display:none" onclick="openVinAdsAdmin(event)">Advertising Admin Dashboard</button>';document.getElementById('vinAdRequestForm').addEventListener('submit',createVinAdRequest);document.getElementById('vinAdEmail').value=currentUser?.email||'';loadMyVinAds();checkVinAdsAdminAccess();window.scrollTo({top:0,behavior:'smooth'});return;}
  if(name==='Marketplace'){area.innerHTML='<div class="card" style="padding:16px;margin-bottom:16px"><h3>Sell an item</h3><form id="vinMarketplaceForm"><label for="vinMarketTitle">Item name</label><input id="vinMarketTitle" maxlength="100" required minlength="2" placeholder="What are you selling?"><label for="vinMarketDescription">Description</label><textarea id="vinMarketDescription" rows="3" placeholder="Describe the item, condition and details"></textarea><label for="vinMarketPrice">Price (₦ NGN)</label><input id="vinMarketPrice" type="number" min="0" step="0.01" required placeholder="e.g. 25000"><label for="vinMarketCategory">Category</label><select id="vinMarketCategory"><option>Other</option><option>Phones &amp; Electronics</option><option>Fashion</option><option>Home &amp; Living</option><option>Beauty &amp; Personal Care</option><option>Sports &amp; Fitness</option><option>Vehicles</option><option>Property</option><option>Services</option></select><label for="vinMarketImage">Item photo (optional)</label><input id="vinMarketImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><small class="muted">Large photos are automatically compressed before upload.</small><button type="submit" style="margin-top:12px">＋ Post listing</button><p id="vinMarketStatus" class="muted" aria-live="polite"></p></form></div><div class="card" style="padding:14px;margin-bottom:14px"><h3>Find items</h3><input id="vinMarketSearch" type="search" placeholder="Search Marketplace"><select id="vinMarketFilter" style="margin-top:9px"><option value="">All categories</option><option>Phones &amp; Electronics</option><option>Fashion</option><option>Home &amp; Living</option><option>Beauty &amp; Personal Care</option><option>Sports &amp; Fitness</option><option>Vehicles</option><option>Property</option><option>Services</option><option>Other</option></select><button type="button" class="secondary" style="margin-top:9px" onclick="loadVinMarketplace()">Search</button></div><h3>Items for sale</h3><div id="vinMarketplaceList">Loading listings...</div>';document.getElementById('vinMarketplaceForm').addEventListener('submit',createVinMarketplaceListing);loadVinMarketplace();window.scrollTo({top:0,behavior:'smooth'});return;}
- if(name==='Saved'){area.innerHTML='<p class="muted">Posts you save are kept in your browser on this device.</p><div id="savedPostsList">Loading saved posts...</div>';loadSavedPosts();window.scrollTo({top:0,behavior:'smooth'});return;}
+ if(name==='Saved'){area.innerHTML='<p class="muted">Posts you save are synced to your Vin App account.</p><div id="savedPostsList">Loading saved posts...</div>';loadSavedPosts();window.scrollTo({top:0,behavior:'smooth'});return;}
  if(name==='Groups'){area.innerHTML='<div class="card" style="padding:16px;margin-bottom:16px"><h3>Create a group</h3><form id="vinGroupForm"><label for="vinGroupName">Group name</label><input id="vinGroupName" maxlength="80" required placeholder="e.g. Football Fans"><label for="vinGroupDescription">Description</label><textarea id="vinGroupDescription" maxlength="1000" rows="3" placeholder="What is this group about?"></textarea><label for="vinGroupPrivacy">Privacy</label><select id="vinGroupPrivacy"><option value="public">Public — anyone can join</option><option value="private">Private — only you can see it for now</option></select><button type="submit">Create group</button><p id="vinGroupStatus" class="muted" aria-live="polite"></p></form></div><h3>Discover groups</h3><div id="vinGroupsList">Loading groups...</div>';document.getElementById('vinGroupForm').addEventListener('submit',createVinGroup);loadVinGroups();window.scrollTo({top:0,behavior:'smooth'});return;}
  if(name==='Reels'){area.innerHTML='<div class="page-title-row"><button type="button" onclick="openReelCreator()">＋ Create a Reel</button></div><h3>Reels</h3><div id="reelsFeed">Loading Reels...</div>';loadReels();window.scrollTo({top:0,behavior:'smooth'});return;}if(name==='Videos'){area.innerHTML='<p class="muted">Videos shared on Vin App</p><div id="videoFeed">Loading videos...</div>';loadVideoFeed();window.scrollTo({top:0,behavior:'smooth'});return;}
  if(name==='Stories'){area.innerHTML='<div class="page-title-row"><button type="button" onclick="openStoryCreator()">＋ Create a Story</button></div><p class="muted">Stories remain visible for 24 hours.</p><div id="storyViewerList">Loading stories...</div>';loadStoryViewer();window.scrollTo({top:0,behavior:'smooth'});return;}
