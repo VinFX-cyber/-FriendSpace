@@ -1832,7 +1832,7 @@ async function loadVinAdsAdmin(){
  const box=document.getElementById('vinAdsAdminList');if(!box)return;box.textContent='Loading advertising requests...';
  const {data:ads,error}=await db.from('vin_advertisements').select('*').order('created_at',{ascending:false});
  if(error){box.textContent='Could not load requests: '+error.message;return;}box.innerHTML='';
- const {data:payments,pError}=await db.from('vin_ad_payments').select('*').order('created_at',{ascending:false});
+ const {data:payments,error:pError}=await db.from('vin_ad_payments').select('*').order('created_at',{ascending:false});
  if(pError){const warning=document.createElement('p');warning.textContent='Payment load error: '+pError.message;box.appendChild(warning);}
  if(!ads?.length){box.textContent='No adverts submitted yet.';return;}
  for(const ad of ads){
