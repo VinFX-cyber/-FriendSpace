@@ -1241,7 +1241,7 @@ async function loadPosts(){
  const feed=document.getElementById('feed');
  feed.innerHTML='';
  const posts=(data||[]).filter(p=>!(p.content||'').startsWith('[VIN_STORY] '));
- if(!posts.length){feed.textContent='No posts yet. Share the first update with your friends!';return;}
+ if(!posts.length){feed.textContent='No posts yet. Share the first update with your friends!';}
  for(const post of posts){
   const {data:profile}=await db.from('profiles').select('username,full_name,avatar_url').eq('id',post.user_id).maybeSingle();
   const {data:likes}=await db.from('likes').select('id,user_id').eq('post_id',post.id);
@@ -1364,6 +1364,28 @@ async function loadPosts(){
   };
   div.append(actions,commentOverlay);
   feed.appendChild(div);
+ }
+ await loadApprovedVinAds(feed);
+}
+
+async function loadApprovedVinAds(feed){
+ const target=feed||document.getElementById('feed');if(!target)return;
+ const {data:ads,error}=await db.from('vin_advertisements').select('*').eq('status','approved').order('updated_at',{ascending:false});
+ if(error){console.warn('Sponsored adverts could not load:',error.message);return;}
+ for(const ad of (ads||[])){
+  const card=document.createElement('article');card.className='post';card.style.border='1px solid #d7e3f5';
+  const label=document.createElement('div');label.textContent='Sponsored';label.style.cssText='font-size:12px;font-weight:700;color:#1877f2;margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em';
+  const business=document.createElement('strong');business.textContent=ad.business_name||'Business';
+  const title=document.createElement('h3');title.textContent=ad.title||'Sponsored product';title.style.margin='6px 0';
+  const description=document.createElement('p');description.className='post-content';description.textContent=ad.description||'';
+  card.append(label,business,title,description);
+  if(ad.image_url){
+   try{const imageUrl=new URL(ad.image_url);if(imageUrl.protocol==='https:'||imageUrl.protocol==='http:'){const img=document.createElement('img');img.className='post-media';img.src=imageUrl.href;img.alt=ad.title||'Sponsored product';img.loading='lazy';card.appendChild(img);}}catch(_){}
+  }
+  if(ad.destination_url){
+   try{const destination=new URL(ad.destination_url);if(destination.protocol==='https:'||destination.protocol==='http:'){const link=document.createElement('a');link.href=destination.href;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Learn more';link.className='button';link.style.cssText='display:inline-block;text-decoration:none;text-align:center;margin-top:10px';card.appendChild(link);}}catch(_){}
+  }
+  target.appendChild(card);
  }
 }
 
