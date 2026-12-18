@@ -1925,7 +1925,10 @@ async function vinLoadSettings(){
  if(!currentUser)return null;
  const {data,error}=await db.from('vin_user_settings').select('*').eq('user_id',currentUser.id).maybeSingle();
  if(error){console.warn('Vin App settings:',error.message);return null;}
- return data;
+ if(data)return data;
+ const {data:created,error:createError}=await db.from('vin_user_settings').upsert({user_id:currentUser.id},{onConflict:'user_id'}).select('*').single();
+ if(createError){console.warn('Vin App default settings:',createError.message);return null;}
+ return created;
 }
 async function vinSaveSetting(key,value){
  if(!currentUser||!['allow_friend_requests','show_active_status'].includes(key))return false;
