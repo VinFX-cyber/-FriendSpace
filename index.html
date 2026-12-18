@@ -648,11 +648,11 @@ main{padding:14px 12px 26px!important}
   <div class="sidebar-card" style="margin:8px 0 14px"><h3 style="margin:0 0 6px">Push notifications</h3><p class="muted" style="margin:0 0 10px">Get alerts on this device, including when Vin App is closed (after server delivery is configured).</p><button id="vinPushEnableButton" type="button" onclick="vinEnablePushNotifications()">Enable notifications on this device</button><button id="vinPushDisableButton" type="button" class="secondary" style="display:none;margin-left:8px" onclick="vinDisablePushNotifications()">Turn off on this device</button><p id="vinPushStatus" class="muted" role="status" aria-live="polite" style="margin:8px 0 0">Checking this device…</p></div>
   <button class="settings-row" onclick="openFeaturePage('Language and region')">🌐 <span><strong>Language and region</strong><small>Choose your display language</small></span>›</button>
   <h3 class="settings-heading">Audience and visibility</h3>
-  <button class="settings-row" onclick="openFeaturePage('Privacy')">🔒 <span><strong>Privacy checkup</strong><small>Review who can see your content</small></span>›</button>
-  <button class="settings-row" onclick="openFeaturePage('Profile and tagging')">🏷️ <span><strong>Profile and tagging</strong><small>Manage profile visibility and tags</small></span>›</button>
-  <button class="settings-row" onclick="openFeaturePage('Active status')">🟢 <span><strong>Active status</strong><small>Control your online presence</small></span>›</button>
+  <button class="settings-row" onclick="openFeaturePage('Privacy')">🔒 <span><strong>Privacy settings</strong><small>Control who can send you friend requests</small></span>›</button>
+  <button class="settings-row" onclick="openFeaturePage('Active status')">🟢 <span><strong>Active status</strong><small>Choose whether friends can see when you're active</small></span>›</button>
+  <button class="settings-row" onclick="openFeaturePage('Blocking')">🚫 <span><strong>Blocking</strong><small>Manage blocked accounts</small></span>›</button>
   <h3 class="settings-heading">Your activity</h3>
-  <button class="settings-row" onclick="openFeaturePage('Activity log')">☷ <span><strong>Activity log</strong><small>Review your activity</small></span>›</button>
+  <button class="settings-row" onclick="openFeaturePage('Activity log')">☷ <span><strong>Activity log</strong><small>Review recent account activity</small></span>›</button>
   <button class="settings-row" onclick="openFeaturePage('Terms of Service')">📄 <span><strong>Terms of Service</strong></span>›</button>
   <button class="settings-row" onclick="openFeaturePage('Privacy Policy')">🔏 <span><strong>Privacy Policy</strong></span>›</button>
   <button class="settings-row logout-menu" onclick="logout()">↪ <span><strong>Log out</strong></span></button>
@@ -901,6 +901,8 @@ async function loadAvatar(){
   const menuName=document.getElementById('menuProfileName');if(menuName)menuName.textContent=user.user_metadata?.username || user.email?.split('@')[0] || 'Your profile';
 
  restoreVinPreferences();
+ vinStartPresence();
+ vinLogActivity('login');
  loadAvatar();
  loadSavedPostIds().then(()=>loadPosts()).catch(()=>loadPosts());
  loadStories();
@@ -1542,6 +1544,8 @@ async function loadFriends(){
  if(!data||!data.length){list.textContent='No friends yet. Search for people and send a friend request.';return;}
  list.innerHTML='';
  const seen=new Set();
+ const friendIds=[...new Set(data.map(r=>r.sender_id===currentUser.id?r.recipient_id:r.sender_id))];
+ const activeFriends=await vinLoadPresence(friendIds);
  for(const request of data){
   const friendId=request.sender_id===currentUser.id?request.recipient_id:request.sender_id;
   if(seen.has(friendId))continue;
@@ -1561,6 +1565,7 @@ async function loadFriends(){
   const name=document.createElement('strong');
   name.textContent=person.full_name||person.username||'Vin App user';
   details.appendChild(name);
+  if(activeFriends.has(person.id)){const active=document.createElement('small');active.textContent='🟢 Active now';active.style.color='#16803c';details.appendChild(active);}
   const msg=document.createElement('button');
   msg.type='button';
   msg.textContent='Message';
@@ -1627,6 +1632,9 @@ async function setFriendActionButton(button,userId){
 }
 async function sendFriendRequest(userId){
  if(!currentUser||userId===currentUser.id)return;
+ const {data:recipientSettings,error:settingsError}=await db.from('vin_user_settings').select('allow_friend_requests').eq('user_id',userId).maybeSingle();
+ if(settingsError){alert('Could not check this member’s privacy settings: '+settingsError.message);return;}
+ if(recipientSettings?.allow_friend_requests===false){alert('This member is not accepting friend requests right now.');return;}
  const {data:existing,error:checkError}=await db.from('friend_requests')
   .select('id,sender_id,recipient_id,status')
   .or('and(sender_id.eq.'+currentUser.id+',recipient_id.eq.'+userId+'),and(sender_id.eq.'+userId+',recipient_id.eq.'+currentUser.id+')');
@@ -1643,6 +1651,7 @@ async function sendFriendRequest(userId){
   const {error}=await db.from('friend_requests').insert({sender_id:currentUser.id,recipient_id:userId,status:'pending'});
   if(error){alert(error.message);return;}
   alert('Friend request sent! ❤️');
+  await vinLogActivity('friend_request_sent',{recipient_id:userId});
  }
  await searchUsers();await loadFriendRequests();await loadFriends();
 }
@@ -1907,9 +1916,71 @@ async function respondVinEvent(eventId,response){
  if(error){alert('Could not update your event response: '+error.message);return;}await loadVinEvents();
 }
 
+async function vinLogActivity(action,details={}) {
+ if(!currentUser)return;
+ const {error}=await db.from('vin_activity_log').insert({user_id:currentUser.id,action,details});
+ if(error)console.warn('Vin App activity log:',error.message);
+}
+async function vinLoadSettings(){
+ if(!currentUser)return null;
+ const {data,error}=await db.from('vin_user_settings').select('*').eq('user_id',currentUser.id).maybeSingle();
+ if(error){console.warn('Vin App settings:',error.message);return null;}
+ return data;
+}
+async function vinSaveSetting(key,value){
+ if(!currentUser||!['allow_friend_requests','show_active_status'].includes(key))return false;
+ const {error}=await db.from('vin_user_settings').upsert({user_id:currentUser.id,[key]:value},{onConflict:'user_id'});
+ if(error){alert('Could not save this setting: '+error.message);return false;}
+ await vinLogActivity('setting_changed',{setting:key,value});return true;
+}
+async function vinLoadPrivacySettings(){
+ const area=document.getElementById('featureContent');area.innerHTML='<p>Loading your privacy settings…</p>';
+ const settings=await vinLoadSettings();if(!settings){area.textContent='Could not load settings. Please run the Vin App privacy migration in Supabase, then try again.';return;}
+ area.innerHTML='<div class="card" style="padding:16px;margin-bottom:14px"><h3>Friend requests</h3><p class="muted">Choose whether other Vin App members can send you friend requests.</p><label style="display:flex;align-items:center;gap:10px"><input id="vinAllowFriendRequests" type="checkbox" style="width:auto"> Allow friend requests</label><p id="vinPrivacyStatus" class="muted" aria-live="polite"></p></div><p class="muted">Manage blocked people from their profile. You can unblock them whenever you want.</p>';
+ const toggle=document.getElementById('vinAllowFriendRequests');toggle.checked=settings.allow_friend_requests!==false;
+ toggle.addEventListener('change',async()=>{toggle.disabled=true;const ok=await vinSaveSetting('allow_friend_requests',toggle.checked);toggle.disabled=false;document.getElementById('vinPrivacyStatus').textContent=ok?'Your friend-request preference has been saved.':'Could not save your preference.';});
+}
+async function vinLoadActiveStatus(){
+ const area=document.getElementById('featureContent');area.innerHTML='<p>Loading active status…</p>';
+ const settings=await vinLoadSettings();if(!settings){area.textContent='Could not load settings. Please run the Vin App privacy migration in Supabase, then try again.';return;}
+ area.innerHTML='<div class="card" style="padding:16px"><h3>Show when you’re active</h3><p class="muted">When enabled, accepted friends can see an “Active now” indicator while you are using Vin App. Turn it off to hide your active status.</p><label style="display:flex;align-items:center;gap:10px"><input id="vinShowActiveStatus" type="checkbox" style="width:auto"> Show my active status</label><p id="vinActiveStatusMessage" class="muted" aria-live="polite"></p></div>';
+ const toggle=document.getElementById('vinShowActiveStatus');toggle.checked=settings.show_active_status!==false;
+ toggle.addEventListener('change',async()=>{toggle.disabled=true;const ok=await vinSaveSetting('show_active_status',toggle.checked);await vinUpdatePresence();toggle.disabled=false;document.getElementById('vinActiveStatusMessage').textContent=ok?'Your active-status preference has been saved.':'Could not save your preference.';});
+}
+async function vinLoadActivityLog(){
+ const area=document.getElementById('featureContent');area.textContent='Loading your recent activity…';
+ const {data,error}=await db.from('vin_activity_log').select('id,action,details,created_at').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(100);
+ if(error){area.textContent='Could not load activity: '+error.message;return;}
+ area.innerHTML='';if(!data?.length){area.textContent='No account activity has been recorded yet.';return;}
+ const labels={login:'Signed in',setting_changed:'Changed an account setting',friend_request_sent:'Sent a friend request'};
+ for(const item of data){const row=document.createElement('article');row.className='card';row.style.cssText='padding:12px;margin:0 0 10px';const title=document.createElement('strong');title.textContent=labels[item.action]||'Account activity';const date=document.createElement('small');date.className='muted';date.style.display='block';date.textContent=new Date(item.created_at).toLocaleString();row.append(title,date);area.appendChild(row);}
+}
+async function vinUpdatePresence(){
+ if(!currentUser)return;
+ const settings=await vinLoadSettings();if(!settings||settings.show_active_status===false){await db.from('vin_user_presence').delete().eq('user_id',currentUser.id);return;}
+ const {error}=await db.from('vin_user_presence').upsert({user_id:currentUser.id,last_seen:new Date().toISOString()},{onConflict:'user_id'});
+ if(error)console.warn('Vin App presence:',error.message);
+}
+let vinPresenceTimer=null;
+function vinStartPresence(){
+ if(vinPresenceTimer)clearInterval(vinPresenceTimer);
+ vinUpdatePresence();vinPresenceTimer=setInterval(vinUpdatePresence,60000);
+}
+async function vinLoadPresence(friendIds){
+ if(!friendIds?.length)return new Set();
+ const {data,error}=await db.from('vin_user_presence').select('user_id,last_seen').in('user_id',friendIds);
+ if(error){console.warn('Vin App presence lookup:',error.message);return new Set();}
+ const cutoff=Date.now()-120000;
+ return new Set((data||[]).filter(row=>new Date(row.last_seen).getTime()>cutoff).map(row=>row.user_id));
+}
 function openFeaturePage(name,event){
  if(event)event.preventDefault();document.querySelector('.fb-layout').style.display='none';hideAppPages();const page=document.getElementById('featurePage');page.style.display='block';document.getElementById('featureTitle').textContent=name;const area=document.getElementById('featureContent');
  if(name==='Advertise'){area.innerHTML='<div class="card" style="padding:16px;margin-bottom:16px"><h3>Promote your business</h3><p class="muted">Submit your advert for review. Vin App will contact you with payment instructions after reviewing it. Your advert will only run after payment is confirmed and approved.</p><form id="vinAdRequestForm"><label for="vinAdBusiness">Business name</label><input id="vinAdBusiness" maxlength="120" minlength="2" required placeholder="Business name"><label for="vinAdEmail">Contact email</label><input id="vinAdEmail" type="email" maxlength="254" required><label for="vinAdTitle">Advert title</label><input id="vinAdTitle" maxlength="120" minlength="3" required placeholder="What are you promoting?"><label for="vinAdDescription">Description</label><textarea id="vinAdDescription" maxlength="2000" rows="4"></textarea><label for="vinAdImage">Image URL (optional)</label><input id="vinAdImage" type="url" placeholder="https://..."><label for="vinAdDestination">Website or contact link (optional)</label><input id="vinAdDestination" type="url" placeholder="https://..."><label for="vinAdBudget">Advertising budget</label><input id="vinAdBudget" type="number" min="1" step="0.01" required><label for="vinAdCurrency">Currency</label><select id="vinAdCurrency"><option value="NGN">NGN</option><option value="USD">USD</option><option value="GBP">GBP</option><option value="EUR">EUR</option></select><label for="vinAdDuration">Duration</label><select id="vinAdDuration"><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option><option value="60">60 days</option><option value="90">90 days</option></select><button type="submit">Submit advert for review</button><p id="vinAdFormStatus" class="muted"></p></form></div><h3>My advertising requests</h3><div id="myVinAdsList">Loading...</div><button id="vinAdsAdminOpen" type="button" class="secondary" style="display:none" onclick="openVinAdsAdmin(event)">Advertising Admin Dashboard</button>';document.getElementById('vinAdRequestForm').addEventListener('submit',createVinAdRequest);document.getElementById('vinAdEmail').value=currentUser?.email||'';loadMyVinAds();checkVinAdsAdminAccess();window.scrollTo({top:0,behavior:'smooth'});return;}
+ if(name==='Privacy'){vinLoadPrivacySettings();window.scrollTo({top:0,behavior:'smooth'});return;}
+ if(name==='Active status'){vinLoadActiveStatus();window.scrollTo({top:0,behavior:'smooth'});return;}
+ if(name==='Activity log'){vinLoadActivityLog();window.scrollTo({top:0,behavior:'smooth'});return;}
+ if(name==='Terms of Service'){area.innerHTML='<h3>Using Vin App</h3><p>Vin App is a social platform for sharing posts, photos, videos, stories, messages, groups and marketplace listings.</p><h3>Account responsibility</h3><p>Keep your sign-in details secure and provide accurate account information. You are responsible for activity carried out through your account.</p><h3>Respectful use</h3><p>Do not use Vin App to harass, threaten, impersonate, defraud, spam, distribute unlawful content or violate another person’s rights. Do not attempt to access another person’s account or interfere with the service.</p><h3>Your content</h3><p>You retain responsibility for content you upload and must have the rights and permissions needed to share it. You grant Vin App permission to host and display that content as needed to operate the service.</p><h3>Safety and enforcement</h3><p>Vin App may restrict content or accounts that violate these rules or create safety, legal or security risks. Contact support through Help &amp; Support.</p><h3>Changes and availability</h3><p>Features may change as Vin App develops. The service may occasionally be unavailable for maintenance or technical reasons.</p><p class="muted">Effective date: 18 December 2026. These terms need legal review before public launch.</p>';window.scrollTo({top:0,behavior:'smooth'});return;}
+ if(name==='Privacy Policy'){area.innerHTML='<h3>Information Vin App handles</h3><p>Vin App processes account information such as your email address and username, profile details you choose to provide, and content you share, including posts, photos, videos, messages, friend connections, notifications and marketplace or advertising activity.</p><h3>How information is used</h3><p>Information is used to create and secure accounts, display profiles and content, deliver messages and notifications, support social features, operate marketplace and advertising features, prevent abuse and provide customer support.</p><h3>Storage and service providers</h3><p>Vin App uses Supabase for authentication, database and file storage. Information may be processed by infrastructure providers as required to operate the service.</p><h3>Your choices</h3><p>You can update profile details, manage friend-request and active-status preferences, block or unblock accounts, and contact support. Avoid sharing sensitive personal information in public posts.</p><h3>Retention and deletion</h3><p>Information is kept as long as needed to operate the service, meet security needs and comply with applicable requirements. For account or data deletion requests, contact Vin App Support.</p><h3>Children and policy updates</h3><p>Vin App is not intended for children under 13. This policy may be updated as features and legal requirements change.</p><p>Privacy questions can be sent through the in-app Help &amp; Support section.</p><p class="muted">Effective date: 18 December 2026. This initial policy needs review for applicable privacy-law compliance before public launch.</p>';window.scrollTo({top:0,behavior:'smooth'});return;}
  if(name==='Memories'){area.innerHTML='<p class="muted">Look back at posts shared on this date in previous years.</p><h3>On this day</h3><div id="vinMemoriesList">Loading memories...</div>';loadVinMemories();window.scrollTo({top:0,behavior:'smooth'});return;}
  if(name==='Blocking'){area.innerHTML='<p class="muted">Blocked accounts are hidden from your search results and News Feed. You can unblock them at any time.</p><h3>Blocked accounts</h3><div id="vinBlockedUsersList">Loading...</div>';loadVinBlockedUsers();window.scrollTo({top:0,behavior:'smooth'});return;}
  if(name==='Birthdays'){area.innerHTML='<p class="muted">Add your birthday in Edit Profile to help friends celebrate with you.</p><h3>Upcoming birthdays</h3><div id="vinBirthdaysList">Loading birthdays...</div>';loadVinBirthdays();window.scrollTo({top:0,behavior:'smooth'});return;}
@@ -2550,6 +2621,8 @@ async function uploadAvatar(){
  alert("Profile photo uploaded successfully!");
 }
 async function logout(){
+ if(vinPresenceTimer){clearInterval(vinPresenceTimer);vinPresenceTimer=null;}
+ if(currentUser)await db.from('vin_user_presence').delete().eq('user_id',currentUser.id);
  await db.auth.signOut();
  document.body.classList.remove('vin-authenticated');
  currentUser=null;
