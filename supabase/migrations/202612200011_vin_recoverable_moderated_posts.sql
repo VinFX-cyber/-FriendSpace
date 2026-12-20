@@ -8,7 +8,7 @@ alter table public.posts
 create index if not exists posts_vin_moderation_visibility_idx
   on public.posts(vin_moderation_removed_at);
 
-create or replace function public.vin_moderate_post(p_post_id uuid, p_reason text)
+create or replace function public.vin_moderate_post(p_post_id uuid, p_target_user_id uuid, p_reason text)
 returns uuid
 language plpgsql
 security definer
@@ -37,6 +37,9 @@ begin
   if v_target_user_id is null then
     raise exception 'Post not found or already removed';
   end if;
+  if v_target_user_id is distinct from p_target_user_id then
+    raise exception 'The target account ID does not match this post';
+  end if;
 
   insert into public.vin_moderation_actions
     (target_user_id, action_type, content_type, content_reference, reason, created_by)
@@ -54,7 +57,7 @@ begin
 end;
 $$;
 
-revoke all on function public.vin_moderate_post(uuid, text) from public;
+revoke all on function public.vin_moderate_post(uuid, uuid, text) from public;
 grant execute on function public.vin_moderate_post(uuid, text) to authenticated;
 
 -- Extend the appeal trigger: approving an appeal linked to a post-removal action
