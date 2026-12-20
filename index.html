@@ -2500,8 +2500,9 @@ async function loadVinSafetyReports(){
   card.append(heading,meta,target,details,warning);
   if(report.review_decision){const outcome=document.createElement('p');outcome.textContent='Decision: '+report.review_decision.replaceAll('_',' ')+' · Review notes: '+(report.review_notes||'Not recorded')+(report.reviewed_at?' · Reviewed: '+new Date(report.reviewed_at).toLocaleString():'');card.appendChild(outcome);}
   const actions=document.createElement('div');
-  const choices=[['violation_confirmed','Violation confirmed','actioned'],['no_violation','No violation / false or unsupported report','closed'],['insufficient_evidence','Insufficient evidence — keep reviewing','reviewing']];
-  for(const [decision,label,status] of choices){const b=document.createElement('button');b.type='button';b.className='secondary';b.style.cssText='margin:4px';b.textContent=label;b.onclick=()=>recordVinSafetyReportDecision(report.id,decision,status);actions.appendChild(b);}
+  actions.style.cssText='display:flex;flex-direction:column;gap:10px;margin-top:16px;width:100%';
+  const choices=[['violation_confirmed','✓  VIOLATION CONFIRMED','actioned','#166534'],['no_violation','✕  NO VIOLATION / FALSE REPORT','closed','#9f1239'],['insufficient_evidence','?  INSUFFICIENT EVIDENCE — KEEP REVIEWING','reviewing','#1d4ed8']];
+  for(const [decision,label,status,bg] of choices){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',label);b.style.cssText='display:block;width:100%;min-height:54px;padding:14px 12px;margin:0;border:2px solid '+bg+';border-radius:10px;background:'+bg+';color:#fff;font-size:15px;font-weight:800;line-height:1.35;text-align:center;white-space:normal;cursor:pointer;box-shadow:0 2px 5px rgba(0,0,0,.18)';b.onclick=()=>recordVinSafetyReportDecision(report.id,decision,status);actions.appendChild(b);}
   card.appendChild(actions);box.appendChild(card);
  }
 }
