@@ -58,7 +58,7 @@ end;
 $$;
 
 revoke all on function public.vin_moderate_post(uuid, uuid, text) from public;
-grant execute on function public.vin_moderate_post(uuid, text) to authenticated;
+grant execute on function public.vin_moderate_post(uuid, uuid, text) to authenticated;
 
 -- Extend the appeal trigger: approving an appeal linked to a post-removal action
 -- restores the original post as well as reversing the audit-ledger entry.
