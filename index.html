@@ -544,6 +544,7 @@ main{padding:14px 12px 26px!important}
 <input id="password" type="password" placeholder="Password">
 <button onclick="prepareSignup()">Create Account</button>
 <button class="secondary" onclick="login()">Log In</button>
+<button type="button" class="secondary" onclick="forgotVinPassword()">Forgot password?</button>
 <button type="button" class="secondary" onclick="loginWithGoogle()">Continue with Google</button>
 <p id="message"></p>
 </div>
@@ -641,6 +642,19 @@ main{padding:14px 12px 26px!important}
   <h3 class="settings-heading">Your account</h3>
   <button class="settings-row" onclick="openProfileSettings(event)">👤 <span><strong>Profile details</strong><small>Update your name, bio and profile photo</small></span>›</button>
   <button class="settings-row" onclick="openFeaturePage('Password and security')">🔐 <span><strong>Password and security</strong><small>Keep your account secure</small></span>›</button>
+  <section class="sidebar-card" id="accountContactSettings" style="margin:10px 0;padding:15px">
+    <h3>Login email and phone</h3>
+    <p class="muted">Add or update the email address and phone number linked to your account. New details may need verification.</p>
+    <label for="accountEmailInput">Email address</label><input id="accountEmailInput" type="email" autocomplete="email" placeholder="Your email address">
+    <button type="button" onclick="updateVinAccountEmail()">Add / change email</button>
+    <button type="button" class="secondary" onclick="removeVinAccountEmail()">Remove email</button>
+    <hr>
+    <label for="accountPhoneInput">Phone number (include country code)</label><input id="accountPhoneInput" type="tel" autocomplete="tel" placeholder="+234...">
+    <button type="button" onclick="updateVinAccountPhone()">Add / change phone</button>
+    <div id="accountPhoneVerifyArea" style="display:none;margin-top:10px"><label for="accountPhoneOtp">SMS verification code</label><input id="accountPhoneOtp" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter code"><button type="button" onclick="verifyVinAccountPhone()">Verify phone</button></div>
+    <button type="button" class="secondary" onclick="removeVinAccountPhone()">Remove phone</button>
+    <p id="accountContactStatus" class="muted" role="status" aria-live="polite"></p>
+  </section>
   <h3 class="settings-heading">Preferences</h3>
   <label class="settings-row"><span>🌙 <span><strong>Dark mode</strong><small>Use a darker appearance</small></span></span><input id="darkModeToggle" type="checkbox" onchange="toggleDarkMode(this.checked)"></label>
   <label class="settings-row"><span>📶 <span><strong>Data saver</strong><small>Reduce automatic media loading</small></span></span><input id="dataSaverToggle" type="checkbox" onchange="toggleDataSaver(this.checked)"></label>
@@ -726,6 +740,54 @@ async function signup(){
  }
 }
 
+async function forgotVinPassword(){
+ const email=document.getElementById('email').value.trim();
+ if(!email){message('Enter your account email address first, then tap Forgot password?');return;}
+ const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
+ message(error?'Could not send reset email: '+error.message:'Password reset instructions have been sent if that email belongs to a Vin App account. Check your inbox and spam folder.');
+}
+function vinContactStatus(text,isError=false){
+ const el=document.getElementById('accountContactStatus');if(el){el.textContent=text;el.style.color=isError?'#b42318':'';}
+}
+function loadVinAccountContacts(){
+ const email=document.getElementById('accountEmailInput'),phone=document.getElementById('accountPhoneInput');
+ if(email)email.value=currentUser?.email||'';
+ if(phone)phone.value=currentUser?.phone||'';
+}
+async function updateVinAccountEmail(){
+ const email=document.getElementById('accountEmailInput')?.value.trim();
+ if(!currentUser||!email)return vinContactStatus('Enter an email address.',true);
+ const {error}=await db.auth.updateUser({email});
+ vinContactStatus(error?'Could not update email: '+error.message:'Check the new email inbox and confirm the verification link. Your email changes after confirmation.');
+}
+async function removeVinAccountEmail(){
+ vinContactStatus('Your primary login email cannot safely be removed while it is used for account sign-in. Add and verify another login method first; Vin App will not remove your only recovery method.',true);
+}
+async function updateVinAccountPhone(){
+ const phone=document.getElementById('accountPhoneInput')?.value.trim();
+ if(!currentUser||!phone)return vinContactStatus('Enter a phone number with its country code.',true);
+ const {error}=await db.auth.updateUser({phone});
+ if(error){vinContactStatus('Could not start phone verification: '+error.message,true);return;}
+ const area=document.getElementById('accountPhoneVerifyArea');if(area)area.style.display='block';
+ vinContactStatus('A verification code may be sent by SMS. Enter it below to confirm the phone number.');
+}
+async function verifyVinAccountPhone(){
+ const token=document.getElementById('accountPhoneOtp')?.value.trim();
+ const phone=document.getElementById('accountPhoneInput')?.value.trim();
+ if(!token||!phone)return vinContactStatus('Enter the SMS code and phone number.',true);
+ const {data,error}=await db.auth.verifyOtp({phone,token,type:'phone_change'});
+ if(error){vinContactStatus('Phone verification failed: '+error.message,true);return;}
+ currentUser=data.user||currentUser;
+ document.getElementById('accountPhoneVerifyArea').style.display='none';
+ loadVinAccountContacts();vinContactStatus('Phone number verified and updated successfully.');
+}
+async function removeVinAccountPhone(){
+ if(!currentUser?.phone){vinContactStatus('There is no verified phone number to remove.',true);return;}
+ if(!confirm('Remove the phone number from your account? Make sure you still have a working login and recovery method.'))return;
+ const {error}=await db.auth.updateUser({phone:''});
+ if(error){vinContactStatus('Could not remove phone number: '+error.message,true);return;}
+ currentUser.phone=null;loadVinAccountContacts();vinContactStatus('Phone removal requested. Complete any verification prompt if Supabase requires it.');
+}
 async function login(){
  const email=document.getElementById('email').value.trim();
  const password=document.getElementById('password').value;
@@ -897,6 +959,7 @@ async function loadAvatar(){
  document.getElementById('auth').style.display='none';
  document.getElementById('app').style.display='block';
  document.getElementById('welcome').textContent="Welcome to Vin App!";
+ loadVinAccountContacts();
  document.getElementById('topProfileName').textContent=user.user_metadata?.username || user.email?.split('@')[0] || 'Profile';
   const menuName=document.getElementById('menuProfileName');if(menuName)menuName.textContent=user.user_metadata?.username || user.email?.split('@')[0] || 'Your profile';
 
