@@ -2487,23 +2487,31 @@ async function openSupportAdminPage(event){
 }
 async function loadVinSafetyReports(){
  const box=document.getElementById('vinSafetyAdminReports');if(!box)return;box.textContent='Loading safety reports...';
- const {data,error}=await db.from('vin_safety_reports').select('id,report_type,reported_user_id,content_id,reason,details,status,created_at').order('created_at',{ascending:false}).limit(100);
+ const {data,error}=await db.from('vin_safety_reports').select('id,report_type,reported_user_id,content_id,reason,details,status,created_at,review_decision,review_notes,reviewed_at').order('created_at',{ascending:false}).limit(100);
  if(error){box.textContent='Could not load reports: '+error.message;return;}
  box.innerHTML='';if(!data?.length){box.textContent='No safety reports have been submitted.';return;}
  for(const report of data){
   const card=document.createElement('article');card.className='sidebar-card';card.style.cssText='padding:12px;margin:10px 0';
   const heading=document.createElement('strong');heading.textContent=report.report_type.toUpperCase()+' · '+report.reason;
-  const meta=document.createElement('p');meta.className='muted';meta.textContent='Status: '+report.status+' · '+new Date(report.created_at).toLocaleString();
-  const target=document.createElement('p');target.textContent='Reported account: '+(report.reported_user_id||'Not supplied')+' · Content ID: '+(report.content_id||'Not supplied');
-  const details=document.createElement('p');details.textContent=report.details||'No additional details.';
+  const meta=document.createElement('p');meta.className='muted';meta.textContent='Status: '+report.status+' · Submitted: '+new Date(report.created_at).toLocaleString();
+  const target=document.createElement('p');target.textContent='Reported account ID: '+(report.reported_user_id||'Not supplied')+' · Content ID: '+(report.content_id||'Not supplied');
+  const details=document.createElement('p');details.textContent='Reporter description: '+(report.details||'No additional details supplied.');
+  const warning=document.createElement('p');warning.className='muted';warning.textContent='A report is an allegation, not proof. Check the available content and context before deciding. Do not restrict an account based only on report volume.';
+  card.append(heading,meta,target,details,warning);
+  if(report.review_decision){const outcome=document.createElement('p');outcome.textContent='Decision: '+report.review_decision.replaceAll('_',' ')+' · Review notes: '+(report.review_notes||'Not recorded')+(report.reviewed_at?' · Reviewed: '+new Date(report.reviewed_at).toLocaleString():'');card.appendChild(outcome);}
   const actions=document.createElement('div');
-  for(const status of ['reviewing','actioned','closed']){const b=document.createElement('button');b.type='button';b.className='secondary';b.style.cssText='margin:4px';b.textContent=status[0].toUpperCase()+status.slice(1);b.disabled=report.status===status;b.onclick=()=>updateVinSafetyReportStatus(report.id,status);actions.appendChild(b);}
-  card.append(heading,meta,target,details,actions);box.appendChild(card);
+  const choices=[['violation_confirmed','Violation confirmed','actioned'],['no_violation','No violation / false or unsupported report','closed'],['insufficient_evidence','Insufficient evidence — keep reviewing','reviewing']];
+  for(const [decision,label,status] of choices){const b=document.createElement('button');b.type='button';b.className='secondary';b.style.cssText='margin:4px';b.textContent=label;b.onclick=()=>recordVinSafetyReportDecision(report.id,decision,status);actions.appendChild(b);}
+  card.appendChild(actions);box.appendChild(card);
  }
 }
-async function updateVinSafetyReportStatus(reportId,status){
- const {error}=await db.from('vin_safety_reports').update({status}).eq('id',reportId);
- if(error){alert('Could not update report: '+error.message);return;}
+async function recordVinSafetyReportDecision(reportId,decision,status){
+ const prompts={violation_confirmed:'Describe the rule violation and evidence checked:',no_violation:'Explain why no violation was found (for example, evidence did not support the allegation):',insufficient_evidence:'What evidence or context is still missing?'};
+ const notes=prompt(prompts[decision]||'Add review notes:');if(notes===null)return;
+ if(!notes.trim()){alert('Please enter review notes before saving a decision.');return;}
+ const {error}=await db.from('vin_safety_reports').update({status,review_decision:decision,review_notes:notes.trim().slice(0,2000),reviewed_by:currentUser?.id||null,reviewed_at:new Date().toISOString()}).eq('id',reportId);
+ if(error){alert('Could not save review decision: '+error.message);return;}
+ alert('Review decision saved. Remember: a report alone does not justify an account penalty.');
  await loadVinSafetyReports();
 }
 async function loadSupportAdminInbox(){
