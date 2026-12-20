@@ -914,7 +914,7 @@ async function loadVinBirthdays(){
 
 async function loadVinMemories(){
  const area=document.getElementById('vinMemoriesList');if(!area||!currentUser)return;area.textContent='Looking for memories...';
- const {data,error}=await db.from('posts').select('*').order('created_at',{ascending:false}).limit(500);
+ const {data,error}=await db.from('posts').select('*').is('vin_moderation_removed_at',null).order('created_at',{ascending:false}).limit(500);
  if(error){area.textContent='Could not load memories: '+error.message;return;}
  const today=new Date();const month=today.getMonth(),day=today.getDate(),year=today.getFullYear();
  const memories=(data||[]).filter(p=>{if(!p.created_at||(p.content||'').startsWith('[VIN_STORY] '))return false;const d=new Date(p.created_at);return d.getFullYear()<year&&d.getMonth()===month&&d.getDate()===day;});
@@ -1338,7 +1338,7 @@ async function createStory(){
 }
 async function loadStories(){
  const strip=document.getElementById('storiesStrip');if(!strip||!currentUser)return;
- const {data,error}=await db.from('posts').select('id,user_id,content,media_url,media_type,created_at').like('content','[VIN_STORY] %').gte('created_at',new Date(Date.now()-86400000).toISOString()).order('created_at',{ascending:false});
+ const {data,error}=await db.from('posts').select('id,user_id,content,media_url,media_type,created_at').is('vin_moderation_removed_at',null).like('content','[VIN_STORY] %').gte('created_at',new Date(Date.now()-86400000).toISOString()).order('created_at',{ascending:false});
  if(error)return;
  strip.innerHTML='<button type="button" class="story-tile create-story" onclick="openStoryCreator()"><span class="story-plus">＋</span><strong>Create story</strong></button>';
  for(const story of (data||[])){
@@ -1393,7 +1393,7 @@ async function loadSavedPosts(){
  if(savedError){area.textContent='Could not load saved posts: '+savedError.message;return;}
  const ids=(saved||[]).map(row=>row.post_id);vinSavedPostIds=new Set(ids);
  if(!ids.length){area.textContent='You have not saved any posts yet.';return;}
- const {data,error}=await db.from('posts').select('*').in('id',ids);
+ const {data,error}=await db.from('posts').select('*').is('vin_moderation_removed_at',null).in('id',ids);
  if(error){area.textContent='Could not load saved posts: '+error.message;return;}
  area.innerHTML='';
  const posts=(data||[]).filter(p=>!(p.content||'').startsWith('[VIN_STORY] ')).sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));
@@ -1410,7 +1410,7 @@ async function loadSavedPosts(){
 }
 
 async function loadPosts(){
- const {data,error}=await db.from('posts').select('*').order('created_at',{ascending:false});
+ const {data,error}=await db.from('posts').select('*').is('vin_moderation_removed_at',null).order('created_at',{ascending:false});
  if(error){document.getElementById('feed').textContent=error.message;return;}
  const feed=document.getElementById('feed');
  feed.innerHTML='';
@@ -1853,7 +1853,7 @@ async function loadViewedProfilePosts(userId){
  const area=document.getElementById('publicProfilePosts');
  if(!area)return;
  area.textContent='Loading posts...';
- const {data,error}=await db.from('posts').select('id,content,created_at,media_url,media_type').eq('user_id',userId).order('created_at',{ascending:false});
+ const {data,error}=await db.from('posts').select('id,content,created_at,media_url,media_type').is('vin_moderation_removed_at',null).eq('user_id',userId).order('created_at',{ascending:false});
  if(error){area.textContent='Could not load posts: '+error.message;return;}
  area.innerHTML='';
  if(!data||!data.length){area.textContent='No posts yet.';return;}
@@ -2365,7 +2365,7 @@ async function shareVinReel(url,caption){
  }
 async function loadReels(){
  const area=document.getElementById('reelsFeed');if(!area||!currentUser)return;
- const {data,error}=await db.from('posts').select('*').eq('media_type','video').like('content','[VIN_REEL] %').order('created_at',{ascending:false});
+ const {data,error}=await db.from('posts').select('*').is('vin_moderation_removed_at',null).eq('media_type','video').like('content','[VIN_REEL] %').order('created_at',{ascending:false});
  if(error){area.textContent='Could not load Reels: '+error.message;return;}
  area.innerHTML='';if(!data?.length){area.textContent='No Reels yet. Be the first to share one!';return;}
  for(const post of data){
@@ -2433,7 +2433,7 @@ async function loadReels(){
 
 async function loadVideoFeed(){
  const area=document.getElementById('videoFeed');if(!area||!currentUser)return;
- const {data,error}=await db.from('posts').select('*').eq('media_type','video').order('created_at',{ascending:false});
+ const {data,error}=await db.from('posts').select('*').is('vin_moderation_removed_at',null).eq('media_type','video').order('created_at',{ascending:false});
  if(error){area.textContent='Could not load videos: '+error.message;return;}
  area.innerHTML='';
  if(!data||!data.length){area.textContent='No videos have been posted yet. Share a video from Home to see it here.';return;}
@@ -2609,10 +2609,18 @@ async function createVinModerationAction(){
  const reason=(document.getElementById('vinModReason')?.value||'').trim();
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(target)){alert('Enter the target user UUID.');return;}
  if(reason.length<5){alert('Enter the reason and evidence reviewed (at least 5 characters).');return;}
- const {error}=await db.from('vin_moderation_actions').insert({target_user_id:target,action_type:type,content_type:contentType,content_reference:contentRef||null,reason,created_by:currentUser?.id});
+ let error=null;
+ if(type==='content_removed'&&contentType==='post'){
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(contentRef)){alert('For a removed post, enter the post ID in Content reference.');return;}
+  const result=await db.rpc('vin_moderate_post',{p_post_id:contentRef,p_reason:reason});
+  error=result.error;
+ }else{
+  const result=await db.from('vin_moderation_actions').insert({target_user_id:target,action_type:type,content_type:contentType,content_reference:contentRef||null,reason,created_by:currentUser?.id});
+  error=result.error;
+ }
  if(error){alert('Could not save moderation action: '+error.message);return;}
  document.getElementById('vinModTargetUser').value='';document.getElementById('vinModContentReference').value='';document.getElementById('vinModReason').value='';
- alert('Moderation action record saved. This records the action; it does not itself apply a restriction or remove content.');
+ alert(type==='content_removed'&&contentType==='post'?'Post removed from Vin App and saved in the moderation record. An approved linked appeal can restore it.':'Moderation action record saved.');
  await loadVinModerationActions();await loadVinModerationAppeals();
 }
 async function loadVinModerationActions(){
