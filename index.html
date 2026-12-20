@@ -1350,7 +1350,7 @@ async function loadStories(){
 }
 async function loadStoryViewer(){
  const area=document.getElementById('storyViewerList');if(!area||!currentUser)return;
- const {data,error}=await db.from('posts').select('id,user_id,content,media_url,media_type,created_at').like('content','[VIN_STORY] %').gte('created_at',new Date(Date.now()-86400000).toISOString()).order('created_at',{ascending:false});
+ const {data,error}=await db.from('posts').select('id,user_id,content,media_url,media_type,created_at').is('vin_moderation_removed_at',null).like('content','[VIN_STORY] %').gte('created_at',new Date(Date.now()-86400000).toISOString()).order('created_at',{ascending:false});
  if(error){area.textContent='Could not load stories: '+error.message;return;}
  area.innerHTML='';if(!data?.length){area.textContent='No active stories yet. Be the first to share one!';return;}
  for(const story of data){
