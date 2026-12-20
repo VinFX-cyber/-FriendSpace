@@ -2612,7 +2612,7 @@ async function createVinModerationAction(){
  let error=null;
  if(type==='content_removed'&&contentType==='post'){
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(contentRef)){alert('For a removed post, enter the post ID in Content reference.');return;}
-  const result=await db.rpc('vin_moderate_post',{p_post_id:contentRef,p_reason:reason});
+  const result=await db.rpc('vin_moderate_post',{p_post_id:contentRef,p_target_user_id:target,p_reason:reason});
   error=result.error;
  }else{
   const result=await db.from('vin_moderation_actions').insert({target_user_id:target,action_type:type,content_type:contentType,content_reference:contentRef||null,reason,created_by:currentUser?.id});
