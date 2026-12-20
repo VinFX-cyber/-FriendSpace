@@ -2661,6 +2661,7 @@ function openConversation(userId,displayName){
   const item=document.createElement('div');
   item.className='message-item '+(msg.sender_id===currentUser.id?'message-mine':'message-theirs');
   item.textContent=msg.content||'';
+  if(msg.sender_id!==currentUser.id){const reportMessage=document.createElement('button');reportMessage.type='button';reportMessage.textContent='Report';reportMessage.className='secondary';reportMessage.style.cssText='display:block;margin-top:6px;padding:6px 9px;font-size:12px';reportMessage.onclick=()=>submitVinSafetyReport('message',msg.id,msg.sender_id);item.appendChild(reportMessage);}
   list.appendChild(item);
  }
  list.scrollTop=list.scrollHeight;
