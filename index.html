@@ -596,7 +596,7 @@ main{padding:14px 12px 26px!important}
 <div class="message-compose"><textarea id="privateMessageText" placeholder="Write a private message..." rows="2" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendPrivateMessage()}"></textarea><button type="button" onclick="sendPrivateMessage()">Send</button></div>
 </section>
 </section>
-<section class="app-page" id="supportPage" style="display:none"><div class="page-title-row"><button class="back-link" type="button" onclick="openMenuPage(event)">‹</button><h2>Customer Support</h2></div><div class="sidebar-card"><h3>Private support chat</h3><p class="muted">Send a message to Vin App Support. Only you and the support team can see this conversation.</p><button id="supportAdminOpen" type="button" class="secondary" style="display:none" onclick="openSupportAdminPage(event)">🛡️ Support administrator inbox</button><div id="supportMessageList" class="support-message-list" aria-live="polite">Your support conversation will appear here.</div><textarea id="supportMessageInput" rows="3" maxlength="3000" placeholder="How can we help?"></textarea><button type="button" onclick="sendSupportMessage()">Send message</button><button type="button" class="secondary" onclick="loadSupportMessages()">Refresh</button><p id="supportChatStatus" class="muted" aria-live="polite"></p></div></section><section class="app-page" id="supportAdminPage" style="display:none"><div class="page-title-row"><button class="back-link" type="button" onclick="openSupportPage(event)">‹</button><h2>Support inbox</h2></div><div class="sidebar-card"><p class="muted">Private administrator view. Select a customer conversation to reply.</p><button type="button" class="secondary" onclick="loadSupportAdminInbox()">Refresh inbox</button><div id="supportAdminThreads" class="support-message-list">Loading conversations...</div><hr><h3>Community safety reports</h3><p class="muted">Review reports submitted about profiles, posts, comments and messages.</p><button type="button" class="secondary" onclick="loadVinSafetyReports()">Refresh reports</button><div id="vinSafetyAdminReports" class="support-message-list">Reports will appear here.</div><div id="supportAdminReplyArea" style="display:none"><h3 id="supportAdminCustomerTitle">Customer conversation</h3><div id="supportAdminConversation" class="support-message-list"></div><textarea id="supportAdminReplyInput" rows="3" maxlength="3000" placeholder="Write a reply..."></textarea><button type="button" onclick="sendSupportAdminReply()">Send reply</button><p id="supportAdminStatus" class="muted" aria-live="polite"></p></div></div></section><section class="app-page" id="vinAdsAdminPage" style="display:none"><div class="page-title-row"><button class="back-link" type="button" onclick="openFeaturePage('Advertise')">Back</button><h2>Advertising Admin Dashboard</h2></div><p class="muted">Manage business ad requests and confirm manual payments.</p><button type="button" class="secondary" onclick="loadVinAdsAdmin()">Refresh dashboard</button><section class="card" id="vinAdsEarningsSummary" aria-live="polite" style="padding:14px;margin:12px 0"><h3 style="margin-top:0">Advertising earnings</h3><p class="muted">Loading confirmed payments...</p></section><div id="vinAdsAdminList">Loading advertising requests...</div></section>
+<section class="app-page" id="supportPage" style="display:none"><div class="page-title-row"><button class="back-link" type="button" onclick="openMenuPage(event)">‹</button><h2>Customer Support</h2></div><div class="sidebar-card"><h3>Private support chat</h3><p class="muted">Send a message to Vin App Support. Only you and the support team can see this conversation.</p><button id="supportAdminOpen" type="button" class="secondary" style="display:none" onclick="openSupportAdminPage(event)">🛡️ Support administrator inbox</button><div id="supportMessageList" class="support-message-list" aria-live="polite">Your support conversation will appear here.</div><textarea id="supportMessageInput" rows="3" maxlength="3000" placeholder="How can we help?"></textarea><button type="button" onclick="sendSupportMessage()">Send message</button><button type="button" class="secondary" onclick="loadSupportMessages()">Refresh</button><p id="supportChatStatus" class="muted" aria-live="polite"></p></div></section><section class="app-page" id="supportAdminPage" style="display:none"><div class="page-title-row"><button class="back-link" type="button" onclick="openSupportPage(event)">‹</button><h2>Support inbox</h2></div><div class="sidebar-card"><p class="muted">Private administrator view. Select a customer conversation to reply.</p><button type="button" class="secondary" onclick="loadSupportAdminInbox()">Refresh inbox</button><div id="supportAdminThreads" class="support-message-list">Loading conversations...</div><hr><h3>Community safety reports</h3><p class="muted">Review reports submitted about profiles, posts, comments and messages.</p><button type="button" class="secondary" onclick="loadVinSafetyReports()">Refresh reports</button><div id="vinSafetyAdminReports" class="support-message-list">Reports will appear here.</div><hr><h3>Moderation appeals</h3><p class="muted">Review appeals from users who believe a moderation decision was unfair.</p><button type="button" class="secondary" onclick="loadVinModerationAppeals()">Refresh appeals</button><div id="vinModerationAppealsAdmin" class="support-message-list">Appeals will appear here.</div><div id="supportAdminReplyArea" style="display:none"><h3 id="supportAdminCustomerTitle">Customer conversation</h3><div id="supportAdminConversation" class="support-message-list"></div><textarea id="supportAdminReplyInput" rows="3" maxlength="3000" placeholder="Write a reply..."></textarea><button type="button" onclick="sendSupportAdminReply()">Send reply</button><p id="supportAdminStatus" class="muted" aria-live="polite"></p></div></div></section><section class="app-page" id="vinAdsAdminPage" style="display:none"><div class="page-title-row"><button class="back-link" type="button" onclick="openFeaturePage('Advertise')">Back</button><h2>Advertising Admin Dashboard</h2></div><p class="muted">Manage business ad requests and confirm manual payments.</p><button type="button" class="secondary" onclick="loadVinAdsAdmin()">Refresh dashboard</button><section class="card" id="vinAdsEarningsSummary" aria-live="polite" style="padding:14px;margin:12px 0"><h3 style="margin-top:0">Advertising earnings</h3><p class="muted">Loading confirmed payments...</p></section><div id="vinAdsAdminList">Loading advertising requests...</div></section>
 <section class="app-page" id="notificationsPage" style="display:none"><section class="notification-panel" id="notificationsCard" style="display:none"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 style="margin:0">Notifications</h3><button type="button" class="secondary" onclick="markAllNotificationsRead()">Mark all read</button></div><div id="notificationsList" style="margin-top:10px">Loading notifications...</div></section>
 </section>
 <section class="profile-settings-page" id="profilePage" style="display:none">
@@ -645,6 +645,18 @@ main{padding:14px 12px 26px!important}
   <button class="settings-row" onclick="openProfileSettings(event)">👤 <span><strong>Profile details</strong><small>Update your name, bio and profile photo</small></span>›</button>
   <button class="settings-row" onclick="openFeaturePage('Password and security')">🔐 <span><strong>Password and security</strong><small>Keep your account secure</small></span>›</button>
   <button class="settings-row" onclick="openFeaturePage('Community Standards')">🛡️ <span><strong>Community Standards &amp; Safety</strong><small>Rules, reporting and blocking</small></span>›</button>
+  <section class="sidebar-card" style="margin:10px 0;padding:15px">
+    <h3>Appeal a moderation decision</h3>
+    <p class="muted">If Vin App has restricted your account or removed your content and you believe it was a mistake, explain why you are appealing. An appeal is reviewed by Support; submitting one does not guarantee a reversal.</p>
+    <label for="vinAppealReference">Decision or report reference (optional)</label>
+    <input id="vinAppealReference" type="text" maxlength="100" placeholder="Reference number, if provided">
+    <label for="vinAppealReason">Why do you believe the decision was incorrect?</label>
+    <textarea id="vinAppealReason" rows="4" maxlength="3000" placeholder="Explain what happened and any relevant context..."></textarea>
+    <button type="button" onclick="submitVinModerationAppeal()">Submit appeal</button>
+    <p id="vinAppealStatus" class="muted" role="status" aria-live="polite"></p>
+    <button type="button" class="secondary" onclick="loadMyVinAppeals()">View my appeals</button>
+    <div id="vinMyAppeals" class="support-message-list"></div>
+  </section>
   <section class="sidebar-card" id="accountContactSettings" style="margin:10px 0;padding:15px">
     <h3>Login email and phone</h3>
     <p class="muted">Add or update the email address and phone number linked to your account. New details may need verification.</p>
@@ -2514,6 +2526,61 @@ async function recordVinSafetyReportDecision(reportId,decision,status){
  if(error){alert('Could not save review decision: '+error.message);return;}
  alert('Review decision saved. Remember: a report alone does not justify an account penalty.');
  await loadVinSafetyReports();
+}
+async function submitVinModerationAppeal(){
+ if(!currentUser){alert('Please log in first.');return;}
+ const reason=(document.getElementById('vinAppealReason')?.value||'').trim();
+ const status=document.getElementById('vinAppealStatus');
+ if(reason.length<10){if(status)status.textContent='Please explain your appeal in at least 10 characters.';return;}
+ const ref=(document.getElementById('vinAppealReference')?.value||'').trim();
+ const payload={user_id:currentUser.id,appeal_reason:reason,decision_reference:ref||null};
+ if(ref&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(ref))payload.report_id=ref;
+ const {error}=await db.from('vin_moderation_appeals').insert(payload);
+ if(error){if(status)status.textContent='Could not submit appeal: '+error.message;return;}
+ document.getElementById('vinAppealReason').value='';
+ document.getElementById('vinAppealReference').value='';
+ if(status)status.textContent='Your appeal has been submitted for review.';
+ await loadMyVinAppeals();
+}
+async function loadMyVinAppeals(){
+ const box=document.getElementById('vinMyAppeals');if(!box||!currentUser)return;
+ box.textContent='Loading your appeals...';
+ const {data,error}=await db.from('vin_moderation_appeals').select('id,decision_reference,appeal_reason,status,admin_response,created_at,reviewed_at').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(50);
+ if(error){box.textContent='Could not load appeals: '+error.message;return;}
+ box.innerHTML='';
+ if(!data?.length){box.textContent='You have not submitted any appeals.';return;}
+ for(const a of data){const card=document.createElement('article');card.className='sidebar-card';card.style.cssText='padding:10px;margin:8px 0';
+ const title=document.createElement('strong');title.textContent='Appeal · '+a.status.toUpperCase();
+ const body=document.createElement('p');body.textContent=a.appeal_reason;
+ const date=document.createElement('small');date.textContent='Submitted: '+new Date(a.created_at).toLocaleString();
+ card.append(title,body,date);
+ if(a.admin_response){const response=document.createElement('p');response.textContent='Support response: '+a.admin_response;card.appendChild(response);}
+ box.appendChild(card);}
+}
+async function loadVinModerationAppeals(){
+ const box=document.getElementById('vinModerationAppealsAdmin');if(!box)return;
+ box.textContent='Loading appeals...';
+ const {data,error}=await db.from('vin_moderation_appeals').select('id,user_id,report_id,decision_reference,appeal_reason,status,admin_response,created_at').order('created_at',{ascending:false}).limit(100);
+ if(error){box.textContent='Could not load appeals: '+error.message;return;}
+ box.innerHTML='';
+ if(!data?.length){box.textContent='No appeals have been submitted.';return;}
+ for(const a of data){const card=document.createElement('article');card.className='sidebar-card';card.style.cssText='padding:12px;margin:10px 0';
+ const heading=document.createElement('strong');heading.textContent='Appeal · '+a.status.toUpperCase();
+ const meta=document.createElement('p');meta.className='muted';meta.textContent='User ID: '+a.user_id+' · '+new Date(a.created_at).toLocaleString()+(a.decision_reference?' · Reference: '+a.decision_reference:'');
+ const body=document.createElement('p');body.textContent=a.appeal_reason;
+ card.append(heading,meta,body);
+ const note=document.createElement('textarea');note.rows=3;note.maxLength=2000;note.placeholder='Explain the appeal decision to the user...';note.value=a.admin_response||'';
+ const actions=document.createElement('div');actions.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:10px';
+ for(const [status,label] of [['reviewing','Mark reviewing'],['approved','Approve appeal'],['denied','Deny appeal']]){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.style.cssText='padding:9px 12px;min-height:38px';b.onclick=()=>updateVinModerationAppeal(a.id,status,note.value);actions.appendChild(b);}
+ card.append(note,actions);box.appendChild(card);}
+}
+async function updateVinModerationAppeal(id,status,response){
+ const note=(response||'').trim();
+ if(status!=='reviewing'&&!note){alert('Please enter a response explaining the decision before approving or denying this appeal.');return;}
+ const {error}=await db.from('vin_moderation_appeals').update({status,admin_response:note||null,reviewed_by:currentUser?.id||null,reviewed_at:new Date().toISOString()}).eq('id',id);
+ if(error){alert('Could not update appeal: '+error.message);return;}
+ alert('Appeal review saved.');
+ await loadVinModerationAppeals();
 }
 async function loadSupportAdminInbox(){
  const box=document.getElementById('supportAdminThreads');if(!box)return;box.textContent='Loading conversations...';
