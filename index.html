@@ -546,6 +546,7 @@ main{padding:14px 12px 26px!important}
 <button class="secondary" onclick="login()">Log In</button>
 <button type="button" class="secondary" onclick="forgotVinPassword()">Forgot password?</button>
 <button type="button" class="secondary" onclick="loginWithGoogle()">Continue with Google</button>
+<div id="passwordRecoveryBox" style="display:none;width:100%"><h3>Choose a new password</h3><input id="newVinPassword" type="password" autocomplete="new-password" placeholder="New password"><button type="button" onclick="completeVinPasswordReset()">Save new password</button></div>
 <p id="message"></p>
 </div>
 
@@ -740,6 +741,16 @@ async function signup(){
  }
 }
 
+async function completeVinPasswordReset(){
+ const password=document.getElementById('newVinPassword')?.value||'';
+ if(password.length<8){message('Choose a password with at least 8 characters.');return;}
+ const {error}=await db.auth.updateUser({password});
+ if(error){message('Could not update password: '+error.message);return;}
+ document.getElementById('passwordRecoveryBox').style.display='none';
+ document.getElementById('newVinPassword').value='';
+ message('Your password has been updated. You can now log in with your new password.');
+ await db.auth.signOut();
+}
 async function forgotVinPassword(){
  const email=document.getElementById('email').value.trim();
  if(!email){message('Enter your account email address first, then tap Forgot password?');return;}
@@ -2719,7 +2730,12 @@ async function logout(){
 }
 
 db.auth.onAuthStateChange(async(event,session)=>{
- if(session && !currentUser){
+ if(event==='PASSWORD_RECOVERY'){
+  const box=document.getElementById('passwordRecoveryBox');if(box)box.style.display='block';
+  const auth=document.getElementById('auth');if(auth)auth.style.display='flex';
+  const app=document.getElementById('app');if(app)app.style.display='none';
+ }
+ if(session && !currentUser && event!=='PASSWORD_RECOVERY'){
   currentUser=session.user;
   await ensureProfile(session.user);
   showApp(session.user);
