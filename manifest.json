@@ -1,14 +1,15 @@
 {
   "id": "./",
-  "name": "Vin App",
-  "short_name": "Vin App",
-  "description": "Connect • Share • Belong",
+  "name": "FriendSpace",
+  "short_name": "FriendSpace",
+  "description": "Connect, share and belong in a calmer social space.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f0f2f5",
-  "theme_color": "#075bea",
+  "background_color": "#f5f7fb",
+  "theme_color": "#1877f2",
+  "categories": ["social", "lifestyle"],
   "icons": [
     {
       "src": "./icon.svg",

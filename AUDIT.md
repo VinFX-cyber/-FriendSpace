@@ -1,0 +1,56 @@
+# FriendSpace audit and refactor report
+
+## Phase 1 — audit findings
+
+### Broken, fragile, or dead interaction patterns
+
+- The previous `index.html` was a single ~2,900-line document with a large number of feature-specific routes and inline event handlers. This made route state, modal state, and loading state difficult to reason about.
+- Several controls were prompt/alert-driven rather than accessible form or dialog flows: report, block, music/sticker creation, payment/admin actions, and some account settings.
+- Many feature routes were represented by `openFeaturePage('...')` branches with placeholder copy or feature-specific code that was not part of the requested MVP. This created dead/mocked surfaces alongside the working feed.
+- The old shell had repeated CSS blocks for the same selectors, including several competing mobile header/layout rules. The intended desktop three-column layout was later overridden by a centered single-column rule.
+- The old feed used sequential profile, likes, and comment queries inside the render loop. It worked for small data sets but was slow and had no clear retry/error boundary.
+- Like updates reloaded the entire feed after a click. There was no optimistic visual state, so mobile users experienced a noticeable delay.
+- Comments existed in a full-screen overlay with manually moved DOM nodes and inline styles. This increased the chance of stale overlays, lost focus, and body-scroll bugs.
+- Several controls depended on inline `onclick` strings and dynamically generated ids. A missing route element could silently turn a button into a no-op.
+- The previous service worker cached only navigation responses and used a Vin-specific cache key, so the app shell was not consistently available offline after a shell update.
+
+### State, data, loading, and accessibility issues
+
+- Loading, empty, and error states were inconsistent across pages; some paths wrote raw Supabase error text into the UI while others used alerts or console output.
+- Profile, search, friends, notifications, and messages each managed their own data refresh patterns without a shared route/state model.
+- The prior UI mixed emoji-only controls, text buttons, and inline icon actions with uneven accessible names and focus treatment.
+- Contrast and theme behavior were not consistently tokenized. Dark mode was layered onto the old CSS after the fact and did not cover every surface.
+- The original `posts` schema did not include an explicit audience field even though the UI needed privacy choices.
+
+### Dependencies and build weight
+
+- There was no package manifest or build step; the app is plain HTML/CSS/JavaScript and loads the Supabase browser client from jsDelivr.
+- No heavy dependency was found to remove. The main performance risk was the size and complexity of the inline application code, repeated DOM work, and per-row database queries—not a package dependency.
+
+## Phase 2 — changes made
+
+- Replaced the monolithic UI shell with a smaller vanilla JS MVP in `index.html`.
+- Preserved Supabase auth, profile, posts, likes, comments, friend requests, notifications, messages, storage uploads, and service-worker registration.
+- Added a responsive desktop three-column shell and a fixed mobile bottom navigation.
+- Added light/dark design tokens, accessible focus states, consistent cards, spacing, elevation, and reduced visual noise.
+- Added auth sign-in/sign-up mode switching and Google OAuth wiring.
+- Added profile header with cover treatment, avatar, bio, tabs, and an edit profile modal.
+- Added a post composer with image preview/upload, privacy selector, disabled posting state, and graceful fallback for older schemas.
+- Added chronological feed cards with like, comment drawer, share/copy-link toast, and delete-own-post flow.
+- Added friends requests, accept/decline actions, directory search, and add-friend actions.
+- Added notifications list with unread badge and mark-all-read action.
+- Added lightweight persisted one-to-one message threads using the existing `messages` table.
+- Added `202612220001_social_post_privacy.sql` for an explicit `posts.privacy` column and indexes. The client falls back to the old schema until the migration is applied.
+- Renamed and versioned the PWA shell cache and updated manifest branding from Vin App to FriendSpace.
+
+## Verification checklist
+
+- [x] HTML document rewritten and source files remain dependency-light.
+- [x] Supabase URL and publishable key wiring retained.
+- [x] Auth form, OAuth button, session boot, and logout handlers are present.
+- [x] Feed, post composer, comments, reactions, sharing, and delete actions are wired.
+- [x] Friends, notifications, messages, profile, and responsive navigation are wired.
+- [x] Empty, loading, and error states are present for the main data surfaces.
+- [x] PWA manifest and service worker updated.
+- [ ] Apply the privacy migration to the target Supabase project before relying on persisted audience filtering.
+- [ ] Run an authenticated browser smoke test against the deployed site: sign in, publish a post, add a reaction/comment, accept a request, send a message, and verify mobile navigation.
