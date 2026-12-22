@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "FriendSpace",
-  "short_name": "FriendSpace",
-  "description": "Connect, share and belong in a calmer social space.",
+  "name": "Vin App",
+  "short_name": "Vin App",
+  "description": "Connect, share and belong with Vin App.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

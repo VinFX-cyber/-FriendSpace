@@ -1,4 +1,4 @@
-const CACHE_NAME = "friendspace-shell-v1";
+const CACHE_NAME = "vin-app-shell-v2";
 const APP_SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", event => {
@@ -30,11 +30,11 @@ self.addEventListener("fetch", event => {
 self.addEventListener("push", event => {
   let payload = {};
   try { payload = event.data ? event.data.json() : {}; } catch (_) { payload = { body: event.data?.text() || "" }; }
-  event.waitUntil(self.registration.showNotification(payload.title || "FriendSpace", {
-    body: payload.body || "You have a new notification.",
+  event.waitUntil(self.registration.showNotification(payload.title || "Vin App", {
+    body: payload.body || "You have a new Vin App notification.",
     icon: "./icon.svg",
     badge: "./icon.svg",
-    tag: payload.tag || "friendspace-notification",
+    tag: payload.tag || "vin-app-notification",
     data: { url: payload.url || "./" },
     renotify: true
   }));
