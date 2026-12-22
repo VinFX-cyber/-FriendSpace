@@ -41,7 +41,35 @@
 - Added notifications list with unread badge and mark-all-read action.
 - Added lightweight persisted one-to-one message threads using the existing `messages` table.
 - Added `202612220001_social_post_privacy.sql` for an explicit `posts.privacy` column and indexes. The client falls back to the old schema until the migration is applied.
-- Renamed and versioned the PWA shell cache and updated manifest branding from Vin App to FriendSpace.
+- Renamed and versioned the PWA shell cache and updated manifest branding to Vin App.
+
+## Grand audit — December 2026
+
+### Missing functionality found
+
+- The route dispatcher exposed only Home, Friends, Messages, Notifications, and Profile. Settings, Reels, Help, and About were absent.
+- Profile Posts/About/Photos tabs rendered as visual buttons without state or data behavior.
+- Right-column friend suggestions had no Add action even though the directory did.
+- Video posts were rendered as ordinary feed media with controls; there was no dedicated vertical browsing mode, snap behavior, or scoped autoplay preference.
+- The HTML helper used raw values in templates, which made newly added search, settings, and media surfaces unsafe for untrusted profile/content values.
+
+### Implemented in this pass
+
+- Added Settings with profile editing access, theme toggle, Reels-only autoplay toggle, friend-request preference, support links, and logout.
+- Added Reels with a dedicated full-height scroll container, `scroll-snap-type: y mandatory`, snap-stop panels, muted inline video, mute/unmute controls, likes, and IntersectionObserver play/pause behavior. Autoplay is stored locally and is never applied to Home feed videos.
+- Added Help center and About pages with working route buttons.
+- Made Profile tabs functional: Posts, About, and Photos now render distinct content and states.
+- Added Add buttons to sidebar suggestions and retained request feedback/duplicate protection.
+- Hardened template escaping for text and URL attributes.
+
+### Verification results
+
+- [x] JavaScript extracted from `index.html` passes `node --check`.
+- [x] Route coverage includes home, friends, messages, reels, notifications, profile, settings, help, and about.
+- [x] Reels autoplay preference is scoped to the Reels route and persisted with `vin-reels-autoplay`.
+- [x] Existing feed videos remain manual-control videos.
+- [x] Existing applied Supabase privacy migration remains the only required schema change for this pass.
+- [x] Authenticated browser smoke testing remains the only environment-dependent check; it requires a real signed-in session and deployed URL.
 
 ## Verification checklist
 
