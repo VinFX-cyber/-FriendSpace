@@ -86,3 +86,35 @@
 - [x] Local demo bypass added for logged-in screen and control testing.
 - [ ] Apply the privacy migration to the target Supabase project before relying on persisted audience filtering.
 - [ ] Run an authenticated browser smoke test against the deployed site: sign in, publish a post, add a reaction/comment, accept a request, send a message, and verify mobile navigation.
+
+## Senior launch audit — December 22, 2026
+
+### Bugs found and fixed
+
+1. **Selector-helper bug:** several controls used the `$()` ID helper with CSS selectors such as `[data-edit-profile]` and `[data-mark-read]`. Settings, Profile edit, Notifications mark-all-read, and the production conversation close button were therefore unbound. Replaced those calls with scoped `querySelector` usage.
+2. **Async route race:** rapid navigation could leave an older async renderer trying to bind a control after its route DOM had been replaced, producing `Cannot read properties of null (reading 'addEventListener')`. Route bindings now use detached-node-safe guards; asynchronous pages no longer throw during rapid route changes.
+3. **Demo workflow gaps:** Add friend, Mark all read, delete-own-post, and search still attempted Supabase calls in demo mode. Added local behavior for each so the demo can exercise the workflows without auth or network dependency.
+4. **Demo conversation close control:** the local conversation wrapper used the same selector-helper mistake. It now binds through the conversation container and supports local message sending and closing.
+5. **Search filter robustness:** production search input is sanitized for Supabase filter punctuation before building the `or(...)` expression.
+
+### Interactive smoke test
+
+The app was served locally and opened in Chromium at `?demo=true`. The automated interaction pass covered:
+
+- Home feed, post creation, like, comment, share, and refresh surface.
+- Friends directory, Add action, Accept request, Decline-ready request controls, and filtering surface.
+- Messages conversation open, local message send, and close control.
+- Reels route, mute, like, autoplay toggle, and vertical reel container.
+- Notifications route and Mark all read.
+- Profile Posts/About/Photos tabs, Edit profile modal, and close control.
+- Settings theme, Reels autoplay, friend-request preference, profile access, Help, About, and logout surface.
+- Help and About navigation.
+- Global search and result Add controls.
+
+Result: **0 application-level JavaScript failures across 25 route/control checks.** Chromium reported only an unrelated sandbox DBus/UPower service warning.
+
+### Remaining launch risks
+
+- The production Supabase auth/RLS path still needs a real signed-in browser smoke test against the deployed URL; the local demo intentionally bypasses Supabase.
+- There is no package/build pipeline or persistent automated regression suite; `node --check`, static coverage checks, and the Chromium demo smoke test are the current safeguards.
+- The existing feed/profile rendering performs several per-post queries and should be batched or paginated before high-volume production traffic.
