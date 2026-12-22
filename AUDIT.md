@@ -69,7 +69,10 @@
 - [x] Reels autoplay preference is scoped to the Reels route and persisted with `vin-reels-autoplay`.
 - [x] Existing feed videos remain manual-control videos.
 - [x] Existing applied Supabase privacy migration remains the only required schema change for this pass.
-- [x] Authenticated browser smoke testing remains the only environment-dependent check; it requires a real signed-in session and deployed URL.
+- [x] Added a temporary local demo login: click **Try demo mode** or open the app with `?demo=true`.
+- [x] Demo mode uses a local mock user, profiles, posts, a video reel, friend request, notifications, suggestions, and conversation records.
+- [x] Demo posts, comments, likes, friend-request decisions, and profile edits remain local and do not call Supabase.
+- [x] Demo message sending now appends to the local mock conversation; Supabase-backed search remains a production-path feature.
 
 ## Verification checklist
 
@@ -80,5 +83,6 @@
 - [x] Friends, notifications, messages, profile, and responsive navigation are wired.
 - [x] Empty, loading, and error states are present for the main data surfaces.
 - [x] PWA manifest and service worker updated.
+- [x] Local demo bypass added for logged-in screen and control testing.
 - [ ] Apply the privacy migration to the target Supabase project before relying on persisted audience filtering.
 - [ ] Run an authenticated browser smoke test against the deployed site: sign in, publish a post, add a reaction/comment, accept a request, send a message, and verify mobile navigation.
